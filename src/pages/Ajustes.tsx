@@ -14,6 +14,7 @@ import { saldoConta } from "@/lib/calc"
 import { IconeEmCaixa, SeletorIcone, iconeSugerido } from "@/lib/icones"
 import { iconeDaConta } from '@/lib/seed'
 import { ImportarPlanilha } from '@/components/ImportarPlanilha'
+import { ImportarOFX } from '@/components/ImportarOFX'
 import { ConfigSync } from '@/components/ConfigSync'
 import { Button, Campo, Cartao, Escolha, Modal, cn } from '@/components/ui'
 
@@ -160,6 +161,7 @@ export function Ajustes() {
         </p>
 
         <div className="flex flex-wrap gap-2">
+          <ImportarOFX />
           <ImportarPlanilha />
           <Button variante="secundario" onClick={exportarCSV}>
             <Download size={15} /> Exportar CSV (Excel)

@@ -157,6 +157,39 @@ coluna "Gastos" do Panorama anual.
 
 ---
 
+## Importar o extrato do banco (.ofx)
+
+**Ajustes → Seus dados → Importar extrato do banco (.ofx)**
+
+Todo banco brasileiro exporta OFX — procure por "exportar extrato", "OFX" ou
+"Money 2000". Vale para o extrato da conta e para a fatura do cartão.
+
+O app lê o arquivo, adivinha a categoria de cada linha e mostra tudo para você
+conferir antes de gravar. O que ele resolve sozinho:
+
+- **Nunca duplica.** Cada transação tem um identificador único do banco (FITID).
+  Reimportar o mesmo arquivo, ou períodos que se sobrepõem, não cria nada de novo.
+- **Concilia com o que você digitou.** Se você lançou "mercado 182,40" no dia 14
+  e o banco registrou no dia 15, ele reconhece que é a mesma compra (mesma conta,
+  mesmo valor, até 4 dias de diferença) e vincula em vez de duplicar.
+- **Acentos.** Muitos bancos exportam em Latin-1; lido como UTF-8 viraria lixo.
+  O app detecta e corrige.
+- **Sinais trocados.** Algumas faturas vêm com compras positivas. Ele percebe e
+  já marca a opção de inverter — dá para conferir na lista.
+- **Fatura ou extrato.** Reconhece qual é e sugere a conta ou o cartão certo,
+  lembrando a escolha para a próxima vez.
+
+### Com que frequência
+
+Semanal resolve. Não adianta fazer todo dia: o banco não é tempo real — uma
+compra no cartão leva de 1 a 3 dias para aparecer no extrato.
+
+Um ritmo que funciona: o extrato da conta uma vez por semana, a fatura do cartão
+quando ela fecha, e lançamento na hora (pelo texto) para o que você quiser ver no
+mesmo dia. A conciliação cuida de não duplicar o que entrar pelos dois caminhos.
+
+---
+
 ## Sincronizar entre celular e PC (opcional)
 
 Sem isso, cada aparelho tem seus próprios dados.
@@ -188,6 +221,7 @@ Em **Ajustes → Seus dados**:
 - **Backup JSON** — arquivo completo, restaurável pelo próprio app
 - **Restaurar backup** — substitui os dados atuais pelo arquivo
 - **Importar planilha (.xlsx)** — traz a planilha do Excel de uma vez (acima)
+- **Importar extrato (.ofx)** — traz o que o banco registrou, sem duplicar (acima)
 
 ---
 

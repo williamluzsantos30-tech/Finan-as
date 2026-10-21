@@ -49,6 +49,9 @@ export interface Lancamento {
   /** YYYY-MM da fatura, so para lancamentos em cartao */
   competencia?: string | null
   obs?: string | null
+  /** FITID do OFX: identificador do banco para esta transacao. E o que impede
+   *  o mesmo gasto de entrar duas vezes quando voce reimporta um extrato. */
+  externo_id?: string | null
   /** true quando este lancamento e o PAGAMENTO de uma fatura de cartao:
    *  sai da conta (afeta o saldo) mas nao conta como gasto novo nos relatorios */
   pagamento_fatura?: boolean
