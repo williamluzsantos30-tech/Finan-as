@@ -42,6 +42,9 @@ interface Store {
   excluirLancamento: (id: string, todasAsParcelas?: boolean) => void
   alternarPago: (id: string) => void
   aprenderRegra: (descricao: string, categoria_id: string) => void
+  /** revisao do que veio do banco */
+  revisarLancamento: (id: string, categoria_id: string | null) => void
+  revisarVarios: (ids: string[]) => void
 
   // fixas
   salvarFixa: (f: Omit<Fixa, 'id' | 'criado_em'> & { id?: string }) => void
@@ -112,7 +115,9 @@ function migrar(d: Dados): Dados {
       ...c,
       icone: c.icone ?? iconeSugerido(c.nome),
     })),
-    lancamentos: d.lancamentos ?? [],
+    // tudo que ja existia conta como conferido: ninguem quer abrir o app e
+    // encontrar centenas de itens para triar de uma vez
+    lancamentos: (d.lancamentos ?? []).map((l) => ({ ...l, revisado: l.revisado ?? true })),
     fixas: d.fixas ?? [],
     regras: d.regras ?? [],
     aportes: d.aportes ?? [],
@@ -366,6 +371,51 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           )
         : [...dados.regras, { id: uid(), palavra: p, categoria_id, usos: 1 }]
       persistir({ ...dados, regras })
+    },
+    [dados, persistir],
+  )
+
+  /**
+   * Confirma um item que veio do banco. Se voce escolheu outra categoria, o
+   * parser aprende a palavra — da proxima vez esse mesmo lugar ja vem certo.
+   */
+  const revisarLancamento = useCallback(
+    (id: string, categoria_id: string | null) => {
+      const alvo = dados.lancamentos.find((l) => l.id === id)
+      if (!alvo) return
+      let regras = dados.regras
+      if (categoria_id && categoria_id !== alvo.categoria_id) {
+        const chave = palavraChave(alvo.descricao)
+        if (chave) {
+          const existente = regras.find((r) => r.palavra === chave)
+          regras = existente
+            ? regras.map((r) =>
+                r.palavra === chave ? { ...r, categoria_id, usos: r.usos + 1 } : r,
+              )
+            : [...regras, { id: uid(), palavra: chave, categoria_id, usos: 1 }]
+        }
+      }
+      persistir({
+        ...dados,
+        regras,
+        lancamentos: dados.lancamentos.map((l) =>
+          l.id === id ? { ...l, categoria_id, revisado: true } : l,
+        ),
+      })
+    },
+    [dados, persistir],
+  )
+
+  /** aceita de uma vez tudo que o app ja tinha adivinhado */
+  const revisarVarios = useCallback(
+    (ids: string[]) => {
+      const set = new Set(ids)
+      persistir({
+        ...dados,
+        lancamentos: dados.lancamentos.map((l) =>
+          set.has(l.id) ? { ...l, revisado: true } : l,
+        ),
+      })
     },
     [dados, persistir],
   )
@@ -722,6 +772,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       excluirLancamento,
       alternarPago,
       aprenderRegra,
+      revisarLancamento,
+      revisarVarios,
       salvarFixa,
       excluirFixa,
       lancarFixa,
@@ -745,7 +797,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }),
     [
       dados, carregando, sync, syncMsg,
-      novoLancamento, editarLancamento, excluirLancamento, alternarPago, aprenderRegra,
+      novoLancamento, editarLancamento, excluirLancamento, alternarPago, aprenderRegra, revisarLancamento, revisarVarios,
       salvarFixa, excluirFixa, lancarFixa, lancarTodasFixas,
       pagarFatura, desfazerPagamentoFatura,
       salvarMeta, excluirMeta, salvarAporte, excluirAporte,

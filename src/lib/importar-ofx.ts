@@ -170,6 +170,8 @@ export function aplicarOFX(
       competencia: ehCartao ? competenciaFatura(data, conta) : null,
       obs: null,
       externo_id: linha.transacao.fitid,
+      // veio do banco: entra na fila de revisao ate voce confirmar a categoria
+      revisado: false,
       criado_em: agora,
     })
   }

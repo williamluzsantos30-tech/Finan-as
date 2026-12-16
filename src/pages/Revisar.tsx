@@ -1,0 +1,277 @@
+import { useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { ArrowDownLeft, Check, CheckCheck, Inbox, Sparkles } from 'lucide-react'
+import { useStore } from '@/lib/store'
+import type { Lancamento } from '@/types'
+import { brl, competenciaDe, dataRelativa, hojeISO } from '@/lib/format'
+import { resumoMes } from '@/lib/calc'
+import { Icone, IconeEmCaixa } from '@/lib/icones'
+import { ImportarOFX } from '@/components/ImportarOFX'
+import { Button, Cartao, Vazio, cn } from '@/components/ui'
+
+/**
+ * A casa do app. O trabalho aqui nao e digitar — e dizer "isso e mercado" para
+ * o que o banco ja mandou. Um toque por item, e o resto o app aprende.
+ */
+export function Revisar() {
+  const { dados, revisarLancamento, revisarVarios } = useStore()
+  const [recemFeitos, setRecemFeitos] = useState<string[]>([])
+
+  const pendentes = useMemo(
+    () =>
+      dados.lancamentos
+        .filter((l) => l.revisado === false && !recemFeitos.includes(l.id))
+        .sort((a, b) => b.data.localeCompare(a.data)),
+    [dados.lancamentos, recemFeitos],
+  )
+
+  /** os que o app ja adivinhou dao para aceitar em bloco */
+  const adivinhados = pendentes.filter((l) => l.categoria_id)
+  const semPalpite = pendentes.filter((l) => !l.categoria_id)
+
+  const confirmar = (id: string, categoria_id: string | null) => {
+    revisarLancamento(id, categoria_id)
+    setRecemFeitos((v) => [...v, id])
+  }
+
+  const aceitarTodos = () => {
+    const ids = adivinhados.map((l) => l.id)
+    revisarVarios(ids)
+    setRecemFeitos((v) => [...v, ...ids])
+  }
+
+  const comp = competenciaDe(hojeISO())
+  const mes = resumoMes(dados, comp)
+
+  // ------------------------------------------------------- nada a revisar
+  if (!pendentes.length) {
+    return (
+      <div className="flex flex-col gap-4">
+        <Cartao>
+          <Vazio
+            icone={<CheckCheck size={28} className="text-positivo" />}
+            titulo="Tudo em dia"
+            texto={
+              dados.lancamentos.length
+                ? 'Nada esperando revisão. Quando você trouxer um extrato novo, ele aparece aqui.'
+                : 'Traga o extrato do banco e eu organizo. Você só confere as categorias.'
+            }
+          />
+          <div className="mt-2 flex flex-col items-center gap-2">
+            <ImportarOFX />
+            <p className="max-w-xs text-center text-xs text-faint">
+              No seu banco, procure "exportar extrato" e escolha OFX. Vale para a conta e
+              para a fatura do cartão.
+            </p>
+          </div>
+        </Cartao>
+
+        {dados.lancamentos.length > 0 && (
+          <Cartao titulo="Como está o mês">
+            <div className="grid grid-cols-3 gap-3 text-center">
+              <Mini rotulo="Entrou" valor={brl(mes.receitas)} tom="bom" />
+              <Mini rotulo="Saiu" valor={brl(mes.despesas)} tom="ruim" />
+              <Mini
+                rotulo="Sobrou"
+                valor={brl(mes.receitas - mes.despesas)}
+                tom={mes.receitas - mes.despesas >= 0 ? 'bom' : 'ruim'}
+              />
+            </div>
+            <Link
+              to="/painel"
+              className="mt-4 block text-center text-sm font-semibold text-brand hover:underline"
+            >
+              Ver o painel completo
+            </Link>
+          </Cartao>
+        )}
+      </div>
+    )
+  }
+
+  // ------------------------------------------------------------ tem fila
+  return (
+    <div className="flex flex-col gap-4">
+      <Cartao className="border-brand/40 bg-brand/5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="flex items-center gap-2 text-base font-bold text-ink">
+              <Inbox size={18} className="text-brand" />
+              {pendentes.length}{' '}
+              {pendentes.length === 1 ? 'lançamento para conferir' : 'lançamentos para conferir'}
+            </p>
+            <p className="mt-1 text-xs text-muted">
+              Toque na categoria certa. O app aprende e, da próxima, já vem pronto.
+            </p>
+          </div>
+          {adivinhados.length > 0 && (
+            <Button onClick={aceitarTodos} className="shrink-0">
+              <Sparkles size={15} />
+              Aceitar os {adivinhados.length} que já têm palpite
+            </Button>
+          )}
+        </div>
+      </Cartao>
+
+      {semPalpite.length > 0 && (
+        <Secao
+          titulo={`${semPalpite.length} sem categoria`}
+          nota="Esses eu não consegui adivinhar."
+          itens={semPalpite}
+          aoConfirmar={confirmar}
+        />
+      )}
+
+      {adivinhados.length > 0 && (
+        <Secao
+          titulo={`${adivinhados.length} com palpite`}
+          nota="Confira se acertei — toque em outra categoria para corrigir."
+          itens={adivinhados}
+          aoConfirmar={confirmar}
+        />
+      )}
+    </div>
+  )
+}
+
+// --------------------------------------------------------------- pedacos
+
+function Secao({
+  titulo,
+  nota,
+  itens,
+  aoConfirmar,
+}: {
+  titulo: string
+  nota: string
+  itens: Lancamento[]
+  aoConfirmar: (id: string, categoria_id: string | null) => void
+}) {
+  return (
+    <Cartao titulo={titulo}>
+      <p className="-mt-2 mb-3 text-xs text-faint">{nota}</p>
+      <ul className="flex flex-col gap-3">
+        {itens.map((l) => (
+          <ItemRevisao key={l.id} l={l} aoConfirmar={aoConfirmar} />
+        ))}
+      </ul>
+    </Cartao>
+  )
+}
+
+function ItemRevisao({
+  l,
+  aoConfirmar,
+}: {
+  l: Lancamento
+  aoConfirmar: (id: string, categoria_id: string | null) => void
+}) {
+  const { dados } = useStore()
+  const conta = dados.contas.find((c) => c.id === l.conta_id)
+  const palpite = dados.categorias.find((c) => c.id === l.categoria_id)
+
+  /**
+   * Ordem das opcoes: o palpite primeiro, depois as categorias que voce mais
+   * usa. Assim o certo quase sempre esta entre os primeiros toques.
+   */
+  const opcoes = useMemo(() => {
+    const doTipo = dados.categorias.filter((c) => c.tipo === l.tipo)
+    const uso = new Map<string, number>()
+    for (const x of dados.lancamentos) {
+      if (x.categoria_id) uso.set(x.categoria_id, (uso.get(x.categoria_id) ?? 0) + 1)
+    }
+    return [...doTipo].sort((a, b) => {
+      if (a.id === l.categoria_id) return -1
+      if (b.id === l.categoria_id) return 1
+      return (uso.get(b.id) ?? 0) - (uso.get(a.id) ?? 0)
+    })
+  }, [dados.categorias, dados.lancamentos, l.categoria_id, l.tipo])
+
+  return (
+    <li className="rounded-2xl border border-line bg-surface p-3">
+      <div className="mb-2.5 flex items-start justify-between gap-3">
+        <span className="flex min-w-0 items-center gap-2.5">
+          <IconeEmCaixa
+            nome={palpite?.icone}
+            cor={palpite?.cor ?? '#8c8a85'}
+            size={36}
+            icone={16}
+          />
+          <span className="min-w-0">
+            <span className="block truncate text-sm font-medium text-ink">{l.descricao}</span>
+            <span className="block truncate text-xs text-faint">
+              {dataRelativa(l.data)} · {conta?.nome ?? '—'}
+            </span>
+          </span>
+        </span>
+        <span
+          className={cn(
+            'flex shrink-0 items-center gap-1 text-base font-bold tabular',
+            l.tipo === 'receita' ? 'text-positivo' : 'text-ink',
+          )}
+        >
+          {l.tipo === 'receita' && <ArrowDownLeft size={14} />}
+          {brl(l.valor)}
+        </span>
+      </div>
+
+      {/* uma fileira de categorias; rola na horizontal quando nao cabe */}
+      <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
+        {palpite && (
+          <button
+            onClick={() => aoConfirmar(l.id, l.categoria_id)}
+            className="flex shrink-0 items-center gap-1.5 rounded-xl border border-positivo/40 bg-positivo/10 px-3 py-2 text-xs font-semibold text-positivo"
+          >
+            <Check size={14} />
+            {palpite.nome}
+          </button>
+        )}
+        {opcoes
+          .filter((c) => c.id !== l.categoria_id)
+          .map((c) => (
+            <button
+              key={c.id}
+              onClick={() => aoConfirmar(l.id, c.id)}
+              title={c.nome}
+              className="flex shrink-0 items-center gap-1.5 rounded-xl border border-line bg-card px-2.5 py-2 text-xs font-medium text-muted transition hover:text-ink"
+            >
+              <span style={{ color: c.cor }}>
+                <Icone nome={c.icone} size={14} />
+              </span>
+              {c.nome}
+            </button>
+          ))}
+        <button
+          onClick={() => aoConfirmar(l.id, null)}
+          className="shrink-0 rounded-xl border border-line bg-card px-2.5 py-2 text-xs text-faint transition hover:text-ink"
+        >
+          Sem categoria
+        </button>
+      </div>
+    </li>
+  )
+}
+
+function Mini({
+  rotulo,
+  valor,
+  tom,
+}: {
+  rotulo: string
+  valor: string
+  tom: 'bom' | 'ruim'
+}) {
+  return (
+    <div>
+      <p className="text-xs text-muted">{rotulo}</p>
+      <p
+        className={cn(
+          'mt-0.5 text-sm font-bold tabular',
+          tom === 'bom' ? 'text-positivo' : 'text-negativo',
+        )}
+      >
+        {valor}
+      </p>
+    </div>
+  )
+}

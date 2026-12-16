@@ -41,6 +41,15 @@ const DICIONARIO: Record<string, string[]> = {
   Impostos: ['imposto', 'darf', 'inss', 'das', 'taxa', 'tarifa', 'juros', 'multa'],
 }
 
+/**
+ * Termos que so aparecem em extrato, com o significado que eles tem no banco.
+ * Vem antes do dicionario geral porque la "mensalidade" puxa para Educacao.
+ */
+const TERMOS_BANCO: [string[], string][] = [
+  [['tarifa', 'pacote de servico', 'cesta de servico', 'anuidade', 'manutencao de conta', 'iof', 'juros', 'multa', 'encargo', 'imposto', 'darf', 'das '], 'Impostos'],
+  [['rendimento', 'aplicacao', 'resgate', 'cdb', 'tesouro', 'poupanca'], 'Investimentos'],
+]
+
 const STOPWORDS = new Set([
   'no', 'na', 'nos', 'nas', 'em', 'de', 'do', 'da', 'com', 'pelo', 'pela',
   'pra', 'para', 'r$', 'rs', 'reais', 'real', 'gastei', 'paguei', 'comprei',
@@ -263,7 +272,24 @@ export function adivinharCategoria(
   let melhor: { id: string; peso: number } | null = null
 
   /**
-   * 2) o proprio nome da categoria. Suas categorias podem se chamar
+   * 2) vocabulario de extrato bancario, antes do dicionario geral.
+   * Extrato fala outra lingua: "TARIFA MENSALIDADE" e tarifa de conta, nao
+   * mensalidade de curso — e o dicionario geral, que premia a palavra mais
+   * longa, erraria justamente nesse caso.
+   */
+  for (const [termos, nomeCat] of TERMOS_BANCO) {
+    const cat = validas.find((c) => norm(c.nome) === norm(nomeCat))
+    if (!cat) continue
+    for (const t of termos) {
+      // peso alto de proposito: vence o dicionario geral
+      if (d.includes(t) && (!melhor || melhor.peso < 100)) {
+        melhor = { id: cat.id, peso: 100 + t.length }
+      }
+    }
+  }
+
+  /**
+   * 3) o proprio nome da categoria. Suas categorias podem se chamar
    * "IFood/restaurante" ou "Uber/transporte" — o dicionario abaixo so casa por
    * nome exato, entao sem isto "ifood 45" ficaria sem categoria pra sempre.
    */

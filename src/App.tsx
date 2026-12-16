@@ -4,6 +4,7 @@ import type { LucideIcon } from 'lucide-react'
 import {
   CalendarRange,
   CreditCard,
+  Inbox,
   LayoutGrid,
   Moon,
   MoreHorizontal,
@@ -19,6 +20,7 @@ import { useTema } from '@/hooks/useTema'
 import { Modal, cn } from '@/components/ui'
 import { LancamentoRapido } from '@/components/LancamentoRapido'
 import { Painel } from '@/pages/Painel'
+import { Revisar } from '@/pages/Revisar'
 import { Lancamentos } from '@/pages/Lancamentos'
 import { Cartoes } from '@/pages/Cartoes'
 import { Fixas } from '@/pages/Fixas'
@@ -31,7 +33,8 @@ import { supabaseAtivo } from '@/lib/supabase'
 type Aba = { to: string; label: string; icone: LucideIcon; end?: boolean }
 
 const ABAS: Aba[] = [
-  { to: '/', label: 'Painel', icone: LayoutGrid, end: true },
+  { to: '/', label: 'Revisar', icone: Inbox, end: true },
+  { to: '/painel', label: 'Painel', icone: LayoutGrid },
   { to: '/lancamentos', label: 'Lançamentos', icone: Wallet },
   { to: '/cartoes', label: 'Cartões', icone: CreditCard },
   { to: '/fixas', label: 'Fixas', icone: Repeat },
@@ -41,9 +44,9 @@ const ABAS: Aba[] = [
 ]
 
 /** No celular só cabem 4 + o botão de lançar; o resto vai para "Mais". */
-const ABAS_MOBILE = ABAS.filter((a) => ['/', '/lancamentos'].includes(a.to))
-const ABAS_MOBILE_DIR = ABAS.filter((a) => ['/cartoes', '/ano'].includes(a.to))
-const ABAS_MAIS = ABAS.filter((a) => ['/fixas', '/metas', '/ajustes'].includes(a.to))
+const ABAS_MOBILE = ABAS.filter((a) => ['/', '/painel'].includes(a.to))
+const ABAS_MOBILE_DIR = ABAS.filter((a) => ['/lancamentos', '/ano'].includes(a.to))
+const ABAS_MAIS = ABAS.filter((a) => ['/cartoes', '/fixas', '/metas', '/ajustes'].includes(a.to))
 
 function Shell() {
   const { escuro, alternar } = useTema()
@@ -119,7 +122,8 @@ function Shell() {
       {/* -------------------------------------------------------- conteudo */}
       <main className="flex-1 px-4 pb-28 pt-4 sm:pb-10">
         <Routes>
-          <Route path="/" element={<Painel />} />
+          <Route path="/" element={<Revisar />} />
+          <Route path="/painel" element={<Painel />} />
           <Route path="/lancamentos" element={<Lancamentos />} />
           <Route path="/cartoes" element={<Cartoes />} />
           <Route path="/fixas" element={<Fixas />} />

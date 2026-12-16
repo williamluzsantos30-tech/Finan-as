@@ -52,6 +52,9 @@ export interface Lancamento {
   /** FITID do OFX: identificador do banco para esta transacao. E o que impede
    *  o mesmo gasto de entrar duas vezes quando voce reimporta um extrato. */
   externo_id?: string | null
+  /** false = veio do banco e voce ainda nao olhou. O que voce digita ja nasce
+   *  revisado: voce escolheu a categoria na hora. */
+  revisado?: boolean
   /** true quando este lancamento e o PAGAMENTO de uma fatura de cartao:
    *  sai da conta (afeta o saldo) mas nao conta como gasto novo nos relatorios */
   pagamento_fatura?: boolean
