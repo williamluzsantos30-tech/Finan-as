@@ -1,4 +1,13 @@
-import type { Aporte, Categoria, Conta, Dados, Fixa, Lancamento, Meta } from '@/types'
+import type {
+  Aporte,
+  Categoria,
+  Conta,
+  Dados,
+  Fixa,
+  Lancamento,
+  Meta,
+  SaldoInvestimento,
+} from '@/types'
 import { norm, uid } from './format'
 import { competenciaFatura } from './fatura'
 import { iconeSugerido } from './icones'
@@ -498,9 +507,35 @@ export function importarPlanilha(buffer: ArrayBuffer): ResultadoImport {
       `"Saldo mês passado" virou o saldo inicial da Conta corrente (${contaCorrente.saldo_inicial.toFixed(2)}) em vez de entrar como receita todo mês — senão o mesmo dinheiro seria contado 12 vezes.`,
     )
   }
-  if (porNome.has(norm('Investimento'))) {
+  // --------------------------------------------- saldos de investimento
+  // A coluna Reserva da aba 'Investimento' cai e sobe de um mes pro outro:
+  // isso e SALDO, nao aporte. Entra como quanto a reserva valia naquele mes.
+  const saldos: SaldoInvestimento[] = []
+  const abaInv = porNome.get(norm('Investimento'))
+  if (abaInv) {
+    const cab = acharLinha(abaInv, [{ col: 'B', texto: 'Mês' }, { col: 'C', texto: 'Reserva' }])
+    if (cab) {
+      for (let l = cab + 1; l <= abaInv.ultimaLinha; l++) {
+        const mes = MESES.indexOf(txt(abaInv, 'B' + l)) + 1
+        const valor = numero(abaInv, 'C' + l)
+        if (mes < 1 || !valor || valor <= 0) continue
+        saldos.push({
+          id: uid(),
+          data: iso(ano, mes, 28),
+          destino: 'reserva',
+          valor,
+          obs: 'da planilha',
+          criado_em: agora,
+        })
+      }
+    }
+    if (saldos.length) {
+      avisos.push(
+        `A coluna "Reserva" da aba Investimento virou SALDO (quanto valia em cada mês), não aporte — ela cai e sobe, então não podia ser depósito. São ${saldos.length} leituras, e elas aparecem na aba Investimentos.`,
+      )
+    }
     avisos.push(
-      'Da aba "Investimento" usei só o bloco mensal de cada mês (Reserva / Renda fixa). A coluna "Reserva" daquela aba parece um saldo acumulado, não um aporte, então ficou de fora.',
+      'Renda fixa e Renda variável daquela aba ficaram de fora: só havia um mês preenchido, ao lado de uma coluna "Total investido", e não dá para saber se era saldo ou depósito. Lance na aba Investimentos se quiser.',
     )
   }
   avisos.push('O Panorama anual não foi importado: o app recalcula os 12 meses a partir dos lançamentos (é por isso que o #REF! some).')
@@ -517,6 +552,7 @@ export function importarPlanilha(buffer: ArrayBuffer): ResultadoImport {
     regras: [],
     aportes,
     metas,
+    saldos,
   }
 
   const resumo: ResumoImport = {

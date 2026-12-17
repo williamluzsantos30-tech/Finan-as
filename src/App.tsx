@@ -13,6 +13,7 @@ import {
   Settings,
   Sun,
   Target,
+  TrendingUp,
   Wallet,
 } from 'lucide-react'
 import { StoreProvider, useStore } from '@/lib/store'
@@ -27,6 +28,7 @@ import { Fixas } from '@/pages/Fixas'
 import { Ajustes } from '@/pages/Ajustes'
 import { Ano } from '@/pages/Ano'
 import { Metas } from '@/pages/Metas'
+import { Investimentos } from '@/pages/Investimentos'
 import { Login } from '@/pages/Login'
 import { supabaseAtivo } from '@/lib/supabase'
 
@@ -40,13 +42,16 @@ const ABAS: Aba[] = [
   { to: '/fixas', label: 'Fixas', icone: Repeat },
   { to: '/ano', label: 'Ano', icone: CalendarRange },
   { to: '/metas', label: 'Metas', icone: Target },
+  { to: '/investimentos', label: 'Investimentos', icone: TrendingUp },
   { to: '/ajustes', label: 'Ajustes', icone: Settings },
 ]
 
 /** No celular só cabem 4 + o botão de lançar; o resto vai para "Mais". */
 const ABAS_MOBILE = ABAS.filter((a) => ['/', '/painel'].includes(a.to))
 const ABAS_MOBILE_DIR = ABAS.filter((a) => ['/lancamentos', '/ano'].includes(a.to))
-const ABAS_MAIS = ABAS.filter((a) => ['/cartoes', '/fixas', '/metas', '/ajustes'].includes(a.to))
+const ABAS_MAIS = ABAS.filter((a) =>
+  ['/cartoes', '/fixas', '/metas', '/investimentos', '/ajustes'].includes(a.to),
+)
 
 function Shell() {
   const { escuro, alternar } = useTema()
@@ -131,6 +136,7 @@ function Shell() {
           <Route path="/fixas" element={<Fixas />} />
           <Route path="/ano" element={<Ano />} />
           <Route path="/metas" element={<Metas />} />
+          <Route path="/investimentos" element={<Investimentos />} />
           <Route path="/ajustes" element={<Ajustes />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

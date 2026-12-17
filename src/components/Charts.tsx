@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { FatiaCategoria, LinhaAno, PontoMes } from '@/lib/calc'
+import type { FatiaCategoria, LinhaAno, PontoMes, PontoPatrimonio } from '@/lib/calc'
 import { brl, compacto, mesLabel } from '@/lib/format'
 import { Vazio } from './ui'
 import { IconeEmCaixa } from '@/lib/icones'
@@ -425,6 +425,178 @@ export function LinhaAnual({ linhas }: { linhas: LinhaAno[] }) {
             </span>
           </p>
         </div>
+      )}
+    </div>
+  )
+}
+
+// ------------------------------------------------- patrimonio no tempo
+
+const APORTADO = 'rgb(var(--muted))'
+const VALOR = 'rgb(var(--brand))'
+
+/**
+ * Duas linhas: o que voce depositou e o que aquilo vale. A distancia entre
+ * elas e o rendimento. Enquanto nao houver leitura de saldo, as duas sao
+ * iguais — e a legenda diz isso, em vez de fingir um ganho que nao existe.
+ */
+export function LinhaPatrimonioGrafico({ pontos }: { pontos: PontoPatrimonio[] }) {
+  const [ativo, setAtivo] = useState<number | null>(null)
+
+  const pico = Math.max(0, ...pontos.flatMap((p) => [p.valor, p.aportadoAcumulado]))
+  const vazio = pico === 0
+  const max = pico || 1
+  const temReal = pontos.some((p) => p.real)
+
+  const W = 680
+  const H = 200
+  const padL = 46
+  const padR = 14
+  const padT = 14
+  const padB = 28
+  const plotW = W - padL - padR
+  const plotH = H - padT - padB
+  const passo = pontos.length > 1 ? plotW / (pontos.length - 1) : 0
+  const x = (i: number) => padL + i * passo
+  const y = (v: number) => padT + plotH - (v / max) * plotH
+
+  const caminho = (pegar: (p: PontoPatrimonio) => number) =>
+    pontos.map((p, i) => `${i === 0 ? 'M' : 'L'} ${x(i)} ${y(pegar(p))}`).join(' ')
+
+  const p = ativo !== null ? pontos[ativo] : null
+
+  return (
+    <div className="relative">
+      <div className="mb-3 flex flex-wrap items-center gap-4 text-xs">
+        <span className="flex items-center gap-1.5 text-muted">
+          <span className="h-2.5 w-2.5 rounded-full" style={{ background: VALOR }} aria-hidden />
+          Quanto vale
+        </span>
+        <span className="flex items-center gap-1.5 text-muted">
+          <span className="h-2.5 w-2.5 rounded-full" style={{ background: APORTADO }} aria-hidden />
+          Quanto você depositou
+        </span>
+      </div>
+
+      <div className="-mx-1 overflow-x-auto px-1">
+        <svg
+          viewBox={`0 0 ${W} ${H}`}
+          className="w-full min-w-[520px]"
+          style={{ height: 200 }}
+          role="img"
+          aria-label="Patrimônio ao longo dos meses"
+        >
+          {[0, 0.5, 1].map((f) => (
+            <g key={f}>
+              <line
+                x1={padL}
+                x2={W - padR}
+                y1={y(max * f)}
+                y2={y(max * f)}
+                stroke="rgb(var(--line))"
+                strokeWidth={1}
+              />
+              {!vazio && (
+                <text
+                  x={padL - 8}
+                  y={y(max * f) + 4}
+                  textAnchor="end"
+                  fontSize={10}
+                  fill="rgb(var(--faint))"
+                >
+                  {compacto(max * f)}
+                </text>
+              )}
+            </g>
+          ))}
+
+          {pontos.length > 1 && (
+            <>
+              <path
+                d={caminho((p) => p.aportadoAcumulado)}
+                fill="none"
+                stroke={APORTADO}
+                strokeWidth={2}
+                strokeDasharray="5 4"
+                strokeLinecap="round"
+              />
+              <path
+                d={caminho((p) => p.valor)}
+                fill="none"
+                stroke={VALOR}
+                strokeWidth={2}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </>
+          )}
+
+          {pontos.map((pt, i) => (
+            <g key={pt.comp}>
+              <circle
+                cx={x(i)}
+                cy={y(pt.valor)}
+                r={4}
+                fill={VALOR}
+                stroke="rgb(var(--card))"
+                strokeWidth={2}
+              />
+              {i % 2 === 0 && (
+                <text
+                  x={x(i)}
+                  y={H - 10}
+                  textAnchor="middle"
+                  fontSize={10}
+                  fill="rgb(var(--faint))"
+                >
+                  {mesLabel(pt.comp, true)}
+                </text>
+              )}
+              <rect
+                x={x(i) - passo / 2}
+                y={padT}
+                width={passo || plotW}
+                height={plotH}
+                fill="transparent"
+                onMouseEnter={() => setAtivo(i)}
+                onMouseLeave={() => setAtivo(null)}
+              />
+            </g>
+          ))}
+        </svg>
+      </div>
+
+      {p && (
+        <div className="pointer-events-none absolute right-2 top-0 rounded-xl bg-card px-3 py-2 text-xs shadow-lg">
+          <p className="mb-1 font-semibold text-ink">{mesLabel(p.comp)}</p>
+          <p className="tabular text-muted">
+            Vale <span className="font-semibold text-ink">{brl(p.valor)}</span>
+          </p>
+          <p className="tabular text-muted">
+            Depositou <span className="font-semibold text-ink">{brl(p.aportadoAcumulado)}</span>
+          </p>
+          {p.real && (
+            <p className="mt-1 border-t border-line pt-1 tabular text-muted">
+              Rendeu{' '}
+              <span
+                className={
+                  p.valor - p.aportadoAcumulado >= 0
+                    ? 'font-semibold text-positivo'
+                    : 'font-semibold text-negativo'
+                }
+              >
+                {brl(p.valor - p.aportadoAcumulado)}
+              </span>
+            </p>
+          )}
+        </div>
+      )}
+
+      {!temReal && (
+        <p className="mt-2 text-xs text-faint">
+          As duas linhas estão coladas porque você ainda não informou quanto os investimentos
+          valem — sem isso, o app só sabe o que entrou.
+        </p>
       )}
     </div>
   )

@@ -10,6 +10,7 @@ import {
 } from 'react'
 import type {
   Aporte,
+  SaldoInvestimento,
   Categoria,
   Conta,
   Dados,
@@ -60,6 +61,8 @@ interface Store {
   salvarMeta: (m: Omit<Meta, 'id' | 'ordem' | 'criado_em'> & { id?: string }) => void
   excluirMeta: (id: string) => void
   salvarAporte: (a: Omit<Aporte, 'id' | 'criado_em'> & { id?: string }) => void
+  salvarSaldo: (s: Omit<SaldoInvestimento, 'id' | 'criado_em'> & { id?: string }) => void
+  excluirSaldo: (id: string) => void
   excluirAporte: (id: string) => void
 
   // cadastros
@@ -125,6 +128,7 @@ function migrar(d: Dados): Dados {
       ...m,
       icone: m.icone ?? iconeSugerido(m.nome, 'alvo'),
     })),
+    saldos: d.saldos ?? [],
   }
 }
 
@@ -620,6 +624,31 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [dados, persistir],
   )
 
+  /** registra quanto um investimento vale hoje */
+  const salvarSaldo = useCallback(
+    (novo: Omit<SaldoInvestimento, 'id' | 'criado_em'> & { id?: string }) => {
+      if (novo.id) {
+        persistir({
+          ...dados,
+          saldos: dados.saldos.map((x) => (x.id === novo.id ? { ...x, ...novo, id: novo.id } : x)),
+        })
+      } else {
+        persistir({
+          ...dados,
+          saldos: [...dados.saldos, { ...novo, id: uid(), criado_em: new Date().toISOString() }],
+        })
+      }
+    },
+    [dados, persistir],
+  )
+
+  const excluirSaldo = useCallback(
+    (id: string) => {
+      persistir({ ...dados, saldos: dados.saldos.filter((s) => s.id !== id) })
+    },
+    [dados, persistir],
+  )
+
   // --------------------------------------------------------- cadastros
 
   const salvarConta = useCallback(
@@ -782,6 +811,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       salvarMeta,
       excluirMeta,
       salvarAporte,
+      salvarSaldo,
+      excluirSaldo,
       excluirAporte,
       desfazerPagamentoFatura,
       salvarConta,
@@ -800,7 +831,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       novoLancamento, editarLancamento, excluirLancamento, alternarPago, aprenderRegra, revisarLancamento, revisarVarios,
       salvarFixa, excluirFixa, lancarFixa, lancarTodasFixas,
       pagarFatura, desfazerPagamentoFatura,
-      salvarMeta, excluirMeta, salvarAporte, excluirAporte,
+      salvarMeta, excluirMeta, salvarAporte, excluirAporte, salvarSaldo, excluirSaldo,
       salvarConta, excluirConta, salvarCategoria, excluirCategoria,
       exportarJSON, exportarCSV, importarJSON, substituirTudo, zerarTudo, sincronizarAgora,
     ],

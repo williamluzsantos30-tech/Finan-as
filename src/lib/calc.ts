@@ -4,6 +4,7 @@ import type {
   Conta,
   Dados,
   DestinoAporte,
+  DestinoInvestimento,
   Fixa,
   Lancamento,
   Meta,
@@ -341,6 +342,128 @@ export function patrimonioPorDestino(dados: Dados) {
     metas,
     total: reserva + renda_fixa + renda_variavel + metas,
   }
+}
+
+// ====================================================== investimentos
+
+export interface LinhaPatrimonio {
+  destino: DestinoInvestimento
+  rotulo: string
+  cor: string
+  /** soma de tudo que voce depositou */
+  aportado: number
+  /** quanto vale hoje: a leitura de saldo mais recente, se existir */
+  valorAtual: number
+  /** valorAtual - aportado; so faz sentido quando ha leitura de saldo */
+  rendimento: number
+  /** 0.07 = 7% sobre o aportado */
+  rentabilidade: number
+  /** false quando nunca informou saldo: ai valorAtual e so o aportado */
+  temLeitura: boolean
+  ultimaLeitura: string | null
+}
+
+const DESTINOS_INV: DestinoInvestimento[] = ['reserva', 'renda_fixa', 'renda_variavel']
+
+/** leitura de saldo mais recente de um destino ate uma data */
+function ultimoSaldo(dados: Dados, destino: DestinoInvestimento, ate?: string) {
+  return dados.saldos
+    .filter((s) => s.destino === destino && (!ate || s.data <= ate))
+    .sort((a, b) => a.data.localeCompare(b.data))
+    .at(-1)
+}
+
+export function patrimonio(dados: Dados): LinhaPatrimonio[] {
+  return DESTINOS_INV.map((destino) => {
+    const meta = DESTINOS.find((d) => d.valor === destino)!
+    const aportado = soma(dados.aportes.filter((a) => a.destino === destino))
+    const leitura = ultimoSaldo(dados, destino)
+    const valorAtual = leitura ? leitura.valor : aportado
+    const rendimento = leitura ? valorAtual - aportado : 0
+    return {
+      destino,
+      rotulo: meta.label,
+      cor: meta.cor,
+      aportado,
+      valorAtual,
+      rendimento,
+      rentabilidade: aportado > 0 ? rendimento / aportado : 0,
+      temLeitura: Boolean(leitura),
+      ultimaLeitura: leitura?.data ?? null,
+    }
+  })
+}
+
+export function totalPatrimonio(linhas: LinhaPatrimonio[]) {
+  const aportado = linhas.reduce((s, l) => s + l.aportado, 0)
+  const valorAtual = linhas.reduce((s, l) => s + l.valorAtual, 0)
+  const rendimento = linhas.reduce((s, l) => s + l.rendimento, 0)
+  return {
+    aportado,
+    valorAtual,
+    rendimento,
+    rentabilidade: aportado > 0 ? rendimento / aportado : 0,
+    algumaLeitura: linhas.some((l) => l.temLeitura),
+  }
+}
+
+export interface PontoPatrimonio {
+  comp: string
+  aportadoAcumulado: number
+  valor: number
+  /** true quando o valor veio de leitura de saldo, nao do acumulado */
+  real: boolean
+}
+
+/**
+ * Evolucao mes a mes. Sem leitura de saldo o valor e o proprio acumulado de
+ * aportes — a linha so se descola quando voce diz quanto aquilo vale.
+ */
+export function evolucaoPatrimonio(dados: Dados, meses = 12): PontoPatrimonio[] {
+  const fim = competenciaDe(hojeISO())
+  const pontos: PontoPatrimonio[] = []
+  for (let i = meses - 1; i >= 0; i--) {
+    const comp = somaMes(fim, -i)
+    const ate = `${comp}-31`
+    const aportadoAcumulado = soma(
+      dados.aportes.filter((a) => a.destino !== 'meta' && a.data <= ate),
+    )
+    let valor = 0
+    let real = false
+    for (const destino of DESTINOS_INV) {
+      const leitura = ultimoSaldo(dados, destino, ate)
+      if (leitura) {
+        valor += leitura.valor
+        real = true
+      } else {
+        valor += soma(dados.aportes.filter((a) => a.destino === destino && a.data <= ate))
+      }
+    }
+    pontos.push({ comp, aportadoAcumulado, valor, real })
+  }
+  return pontos
+}
+
+/** aportes de investimento (fora metas) agrupados por mes do ano */
+export function aportesInvestimentoNoAno(dados: Dados, ano: number) {
+  return Array.from({ length: 12 }, (_, i) => {
+    const comp = `${ano}-${String(i + 1).padStart(2, '0')}`
+    const doMes = dados.aportes.filter(
+      (a) => a.destino !== 'meta' && competenciaDe(a.data) === comp,
+    )
+    const por = (d: DestinoInvestimento) => soma(doMes.filter((a) => a.destino === d))
+    const reserva = por('reserva')
+    const renda_fixa = por('renda_fixa')
+    const renda_variavel = por('renda_variavel')
+    return {
+      comp,
+      mes: i + 1,
+      reserva,
+      renda_fixa,
+      renda_variavel,
+      total: reserva + renda_fixa + renda_variavel,
+    }
+  })
 }
 
 // ============================================================== metas

@@ -95,6 +95,23 @@ export interface Aporte {
   criado_em: string
 }
 
+/** Onde o dinheiro guardado mora, fora as metas. */
+export type DestinoInvestimento = Exclude<DestinoAporte, 'meta'>
+
+/**
+ * Quanto um investimento VALE numa data — diferente do quanto voce depositou.
+ * E a diferenca entre os dois que mostra o rendimento.
+ */
+export interface SaldoInvestimento {
+  id: string
+  /** YYYY-MM-DD: quando voce conferiu no app do banco/corretora */
+  data: string
+  destino: DestinoInvestimento
+  valor: number
+  obs?: string | null
+  criado_em: string
+}
+
 export interface Meta {
   id: string
   nome: string
@@ -124,5 +141,6 @@ export interface Dados {
   regras: Regra[]
   aportes: Aporte[]
   metas: Meta[]
+  saldos: SaldoInvestimento[]
   versao: number
 }

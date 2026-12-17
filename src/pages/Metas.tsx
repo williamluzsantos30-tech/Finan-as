@@ -5,8 +5,6 @@ import type { Aporte, DestinoAporte, Meta } from '@/types'
 import {
   DESTINOS,
   aportesPorMetaEMes,
-  investimentosAnuais,
-  patrimonioPorDestino,
   progressoMetas,
   rotuloDestino,
 } from '@/lib/calc'
@@ -25,36 +23,25 @@ export function Metas() {
   const [editandoAporte, setEditandoAporte] = useState<Aporte | 'novo' | null>(null)
 
   const progresso = useMemo(() => progressoMetas(dados), [dados])
-  const patrimonio = useMemo(() => patrimonioPorDestino(dados), [dados])
   const matriz = useMemo(() => aportesPorMetaEMes(dados, ano), [dados, ano])
-  const invAno = useMemo(() => investimentosAnuais(dados, ano), [dados, ano])
-  const guardadoNoAno = invAno.reduce((s, l) => s + l.total, 0)
 
   const ultimosAportes = useMemo(
-    () => [...dados.aportes].sort((a, b) => b.data.localeCompare(a.data)).slice(0, 12),
+    () =>
+      dados.aportes
+        .filter((a) => a.destino === 'meta')
+        .sort((a, b) => b.data.localeCompare(a.data))
+        .slice(0, 12),
     [dados.aportes],
   )
 
   return (
     <div className="flex flex-col gap-4">
-      {/* -------------------------------------------------- guardado hoje */}
-      <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 lg:grid-cols-4">
-        <Tile rotulo="Reserva" valor={brl(patrimonio.reserva)} cor={DESTINOS[0].cor} />
-        <Tile rotulo="Renda fixa" valor={brl(patrimonio.renda_fixa)} cor={DESTINOS[1].cor} />
-        <Tile rotulo="Renda variável" valor={brl(patrimonio.renda_variavel)} cor={DESTINOS[2].cor} />
-        <Tile
-          rotulo="Guardado total"
-          valor={brl(patrimonio.total)}
-          detalhe={guardadoNoAno > 0 ? `${brl(guardadoNoAno)} em ${ano}` : undefined}
-        />
-      </div>
-
       <div className="flex flex-wrap gap-2">
-        <Button onClick={() => setEditandoAporte('novo')}>
-          <PiggyBank size={16} /> Guardar dinheiro
-        </Button>
-        <Button variante="secundario" onClick={() => setEditandoMeta('nova')}>
+        <Button onClick={() => setEditandoMeta('nova')}>
           <Plus size={16} /> Nova meta
+        </Button>
+        <Button variante="secundario" onClick={() => setEditandoAporte('novo')}>
+          <PiggyBank size={16} /> Guardar numa meta
         </Button>
       </div>
 
@@ -208,12 +195,12 @@ export function Metas() {
       )}
 
       {/* ------------------------------------------------ ultimos aportes */}
-      <Cartao titulo="Últimos depósitos">
+      <Cartao titulo="Últimos depósitos em metas">
         {!ultimosAportes.length ? (
           <Vazio
             icone={<PiggyBank size={26} />}
-            titulo="Nada guardado ainda"
-            texto="Registre o quanto você separou para reserva, investimentos ou uma meta."
+            titulo="Nenhum depósito em meta"
+            texto="Reserva e investimentos agora ficam na aba Investimentos."
           />
         ) : (
           <ul className="divide-y divide-line">
@@ -285,30 +272,6 @@ export function Metas() {
   )
 }
 
-function Tile({
-  rotulo,
-  valor,
-  detalhe,
-  cor,
-}: {
-  rotulo: string
-  valor: string
-  detalhe?: string
-  cor?: string
-}) {
-  return (
-    <div className="rounded-2xl bg-card p-3.5">
-      <p className="flex items-center gap-1.5 text-xs font-medium text-muted">
-        {cor && <span className="h-2 w-2 rounded-full" style={{ background: cor }} />}
-        {rotulo}
-      </p>
-      <p className="mt-1.5 text-base font-bold tabular tracking-tight text-ink min-[330px]:text-lg sm:text-xl">
-        {valor}
-      </p>
-      {detalhe && <p className="mt-0.5 text-xs text-faint">{detalhe}</p>}
-    </div>
-  )
-}
 
 // -------------------------------------------------------------- modais
 

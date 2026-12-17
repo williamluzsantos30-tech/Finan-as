@@ -95,6 +95,7 @@ export function dadosIniciais(): Dados {
     lancamentos: [],
     aportes: [],
     metas: [],
+    saldos: [],
     fixas: [],
     regras: [],
   }
