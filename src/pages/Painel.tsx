@@ -22,6 +22,8 @@ import { competenciaFatura, statusFatura, vencimentoFatura } from '@/lib/fatura'
 import { BarraOrcamento, BarrasCategoria, BarrasMeses } from '@/components/Charts'
 import { LancamentoRapido } from '@/components/LancamentoRapido'
 import { SeletorMes } from '@/components/SeletorMes'
+import { ExplicaVisao, SeletorVisao } from '@/components/SeletorVisao'
+import { useVisao } from '@/hooks/useVisao'
 import { AteQuando, AvisoDefasado } from '@/components/Frescor'
 import { IconeEmCaixa } from '@/lib/icones'
 import { Button, Cartao, cn } from '@/components/ui'
@@ -29,15 +31,16 @@ import { Button, Cartao, cn } from '@/components/ui'
 export function Painel() {
   const { dados, lancarTodasFixas } = useStore()
   const [comp, setComp] = useState(() => competenciaDe(hojeISO()))
+  const { visao, alternar } = useVisao()
 
-  const resumo = useMemo(() => resumoMes(dados, comp), [dados, comp])
+  const resumo = useMemo(() => resumoMes(dados, comp, visao), [dados, comp, visao])
   const fatias = useMemo(() => gastoPorCategoria(dados, comp), [dados, comp])
-  const serie = useMemo(() => serieMeses(dados, comp, 6), [dados, comp])
+  const serie = useMemo(() => serieMeses(dados, comp, 6, visao), [dados, comp, visao])
   const pendentes = useMemo(() => fixasPendentes(dados, comp), [dados, comp])
-  const proj = useMemo(() => projecaoMes(dados, comp), [dados, comp])
+  const proj = useMemo(() => projecaoMes(dados, comp, visao), [dados, comp, visao])
   const orcs = useMemo(() => orcamentos(dados, comp), [dados, comp])
-  const porDia = useMemo(() => podeGastarPorDia(dados, comp), [dados, comp])
-  const formas = useMemo(() => saidasPorForma(dados, comp), [dados, comp])
+  const porDia = useMemo(() => podeGastarPorDia(dados, comp, visao), [dados, comp, visao])
+  const formas = useMemo(() => saidasPorForma(dados, comp, visao), [dados, comp, visao])
   const fresco = useMemo(() => frescor(dados), [dados])
   const livre = useMemo(() => dinheiroLivre(dados, comp), [dados, comp])
   const metas = useMemo(() => progressoMetas(dados).filter((m) => !m.meta.concluida), [dados])
@@ -48,8 +51,9 @@ export function Painel() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <SeletorMes comp={comp} aoMudar={setComp} />
+        <SeletorVisao visao={visao} aoMudar={alternar} />
       </div>
 
       {/* lancamento rapido sempre a mao no desktop */}
@@ -93,13 +97,13 @@ export function Painel() {
 
       <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-3">
         <Tile
-          rotulo="Entrou no mês"
+          rotulo={visao === 'pagamento' ? 'Entra no mês' : 'Entrou no mês'}
           valor={brl(resumo.receitas)}
           tom="bom"
           icone={<TrendingUp size={15} />}
         />
         <Tile
-          rotulo="Saiu no mês"
+          rotulo={visao === 'pagamento' ? 'Sai no mês' : 'Saiu no mês'}
           valor={brl(resumo.despesas)}
           tom="ruim"
           detalhe={resumo.aVencer > 0 ? `+ ${brl(resumo.aVencer)} a vencer` : undefined}
@@ -110,6 +114,8 @@ export function Painel() {
           tom={sobra >= 0 ? 'bom' : 'ruim'}
         />
       </div>
+
+      <ExplicaVisao visao={visao} />
 
       {/* ------------------------------------------------- fixas pendentes */}
       {pendentes.length > 0 && (
@@ -209,7 +215,20 @@ export function Painel() {
       )}
 
       {/* --------------------------------------------- para onde foi o $ */}
-      <Cartao titulo={`Para onde foi o dinheiro — ${mesLabel(comp)}`}>
+      <Cartao
+        titulo={
+          <span className="flex flex-wrap items-baseline gap-2">
+            <span className="text-sm font-semibold text-ink">
+              Para onde foi o dinheiro — {mesLabel(comp)}
+            </span>
+            {visao === 'pagamento' && (
+              <span className="text-xs font-normal text-faint">
+                sempre por compra: onde o gasto aconteceu
+              </span>
+            )}
+          </span>
+        }
+      >
         <BarrasCategoria fatias={fatias} total={resumo.despesas} />
       </Cartao>
 

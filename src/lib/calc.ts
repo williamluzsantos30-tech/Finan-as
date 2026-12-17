@@ -110,8 +110,23 @@ export const totalFatura = (
     ),
   )
 
-export const lancamentosDoMes = (lancamentos: Lancamento[], comp: string) =>
-  lancamentos.filter((l) => competenciaDe(l.data) === comp)
+/**
+ * Em que mes um gasto pesa. Compra no cartao em dezembro so sai da conta na
+ * fatura de janeiro, entao a resposta depende da pergunta:
+ *  - 'compra'    → quanto torrei em dezembro (habito)
+ *  - 'pagamento' → quanto vai sumir da conta em janeiro (caixa)
+ * Para cartao, competencia ja guarda o mes do vencimento da fatura.
+ */
+export type Visao = 'compra' | 'pagamento'
+
+export const mesDoLancamento = (l: Lancamento, visao: Visao) =>
+  visao === 'pagamento' ? (l.competencia ?? competenciaDe(l.data)) : competenciaDe(l.data)
+
+export const lancamentosDoMes = (
+  lancamentos: Lancamento[],
+  comp: string,
+  visao: Visao = 'compra',
+) => lancamentos.filter((l) => mesDoLancamento(l, visao) === comp)
 
 export interface ResumoMes {
   receitas: number
@@ -214,8 +229,8 @@ export function dinheiroLivre(dados: Dados, comp: string) {
   }
 }
 
-export function resumoMes(dados: Dados, comp: string): ResumoMes {
-  const ls = gastoReal(lancamentosDoMes(dados.lancamentos, comp))
+export function resumoMes(dados: Dados, comp: string, visao: Visao = 'compra'): ResumoMes {
+  const ls = gastoReal(lancamentosDoMes(dados.lancamentos, comp, visao))
   const receitas = soma(ls.filter((l) => l.tipo === 'receita'))
   const despesas = soma(ls.filter((l) => l.tipo === 'despesa'))
   const aVencer = soma(fixasPendentes(dados, comp))
@@ -279,11 +294,11 @@ export interface PontoMes {
 }
 
 /** serie dos ultimos N meses terminando em `comp` */
-export function serieMeses(dados: Dados, comp: string, n = 6): PontoMes[] {
+export function serieMeses(dados: Dados, comp: string, n = 6, visao: Visao = 'compra'): PontoMes[] {
   const pontos: PontoMes[] = []
   for (let i = n - 1; i >= 0; i--) {
     const c = somaMes(comp, -i)
-    const ls = gastoReal(lancamentosDoMes(dados.lancamentos, c))
+    const ls = gastoReal(lancamentosDoMes(dados.lancamentos, c, visao))
     const receitas = soma(ls.filter((l) => l.tipo === 'receita'))
     const despesas = soma(ls.filter((l) => l.tipo === 'despesa'))
     pontos.push({ comp: c, receitas, despesas, saldo: receitas - despesas })
@@ -327,14 +342,14 @@ export function fixasPendentes(dados: Dados, comp: string): FixaPendente[] {
 }
 
 /** media diaria de gasto e projecao de fechamento do mes corrente */
-export function projecaoMes(dados: Dados, comp: string) {
+export function projecaoMes(dados: Dados, comp: string, visao: Visao = 'compra') {
   const hoje = hojeISO()
   const [ano, mes] = comp.split('-').map(Number)
   const diasNoMes = ultimoDiaDoMes(ano, mes)
   const ehMesCorrente = competenciaDe(hoje) === comp
   const diaAtual = ehMesCorrente ? Number(hoje.slice(8, 10)) : diasNoMes
 
-  const ls = gastoReal(lancamentosDoMes(dados.lancamentos, comp)).filter((l) => l.tipo === 'despesa')
+  const ls = gastoReal(lancamentosDoMes(dados.lancamentos, comp, visao)).filter((l) => l.tipo === 'despesa')
   // parcelas e contas fixas nao sao "ritmo de gasto": elas ja estavam contratadas.
   // vale tanto pra fixa lancada pelo botao quanto pra digitada na mao.
   const variaveis = ls.filter(
@@ -352,9 +367,9 @@ export function projecaoMes(dados: Dados, comp: string) {
 }
 
 /** quanto ainda da pra gastar por dia sem estourar a receita do mes */
-export function podeGastarPorDia(dados: Dados, comp: string) {
-  const { receitas } = resumoMes(dados, comp)
-  const { gastoTotal, aVencer, diasRestantes } = projecaoMes(dados, comp)
+export function podeGastarPorDia(dados: Dados, comp: string, visao: Visao = 'compra') {
+  const { receitas } = resumoMes(dados, comp, visao)
+  const { gastoTotal, aVencer, diasRestantes } = projecaoMes(dados, comp, visao)
   const sobra = receitas - gastoTotal - aVencer
   return diasRestantes > 0 ? sobra / diasRestantes : sobra
 }
@@ -375,12 +390,12 @@ export interface LinhaAno {
 }
 
 /** Os 12 meses do ano, como a planilha mostrava — mas sem #REF! nem R$ 0,01. */
-export function panoramaAnual(dados: Dados, ano: number): LinhaAno[] {
+export function panoramaAnual(dados: Dados, ano: number, visao: Visao = 'compra'): LinhaAno[] {
   const compHoje = competenciaDe(hojeISO())
   let acumulado = 0
   return Array.from({ length: 12 }, (_, i) => {
     const comp = `${ano}-${String(i + 1).padStart(2, '0')}`
-    const ls = gastoReal(lancamentosDoMes(dados.lancamentos, comp))
+    const ls = gastoReal(lancamentosDoMes(dados.lancamentos, comp, visao))
     const entradas = soma(ls.filter((l) => l.tipo === 'receita'))
     const gastos = soma(ls.filter((l) => l.tipo === 'despesa'))
     const diferenca = entradas - gastos
@@ -686,8 +701,8 @@ export interface LinhaFormaPagamento {
  * "Saiu quanto no débito e quanto em cada cartão" — a leitura por forma de
  * pagamento, separada da leitura por categoria.
  */
-export function saidasPorForma(dados: Dados, comp: string): LinhaFormaPagamento[] {
-  const ls = gastoReal(lancamentosDoMes(dados.lancamentos, comp)).filter(
+export function saidasPorForma(dados: Dados, comp: string, visao: Visao = 'compra'): LinhaFormaPagamento[] {
+  const ls = gastoReal(lancamentosDoMes(dados.lancamentos, comp, visao)).filter(
     (l) => l.tipo === 'despesa',
   )
   const linhas = dados.contas

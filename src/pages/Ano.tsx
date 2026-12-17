@@ -10,6 +10,8 @@ import {
 import { brl, hojeISO, mesLabel } from '@/lib/format'
 import { LinhaAnual } from '@/components/Charts'
 import { Cartao, cn } from '@/components/ui'
+import { ExplicaVisao, SeletorVisao } from '@/components/SeletorVisao'
+import { useVisao } from '@/hooks/useVisao'
 
 const NOMES = [
   'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
@@ -19,8 +21,9 @@ const NOMES = [
 export function Ano() {
   const { dados } = useStore()
   const [ano, setAno] = useState(() => Number(hojeISO().slice(0, 4)))
+  const { visao, alternar } = useVisao()
 
-  const linhas = useMemo(() => panoramaAnual(dados, ano), [dados, ano])
+  const linhas = useMemo(() => panoramaAnual(dados, ano, visao), [dados, ano, visao])
   const resumo = useMemo(() => resumoAnual(linhas), [linhas])
   const inv = useMemo(() => investimentosAnuais(dados, ano), [dados, ano])
   const patrimonio = useMemo(() => patrimonioPorDestino(dados), [dados])
@@ -29,7 +32,8 @@ export function Ano() {
   return (
     <div className="flex flex-col gap-4">
       {/* --------------------------------------------------- seletor de ano */}
-      <div className="flex items-center gap-1">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-1">
         <button
           onClick={() => setAno((a) => a - 1)}
           aria-label="Ano anterior"
@@ -47,7 +51,10 @@ export function Ano() {
         >
           <ChevronRight size={18} />
         </button>
+        </div>
+        <SeletorVisao visao={visao} aoMudar={alternar} />
       </div>
+      <ExplicaVisao visao={visao} />
 
       {/* ------------------------------------------------------- destaques */}
       <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 lg:grid-cols-4">
