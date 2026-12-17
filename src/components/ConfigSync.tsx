@@ -140,7 +140,7 @@ export function ConfigSync() {
           <Cloud size={15} /> Ligar sincronização
         </Button>
       ) : (
-        <div className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-3">
+        <div className="flex flex-col gap-3 rounded-xl bg-surface p-3">
           <ol className="flex flex-col gap-2 text-sm text-muted">
             <li>
               <strong className="text-ink">1.</strong> Crie um projeto grátis em{' '}

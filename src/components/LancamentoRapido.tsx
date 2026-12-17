@@ -160,7 +160,7 @@ export function LancamentoRapido({
 
       {/* ------------------------------------------- previa do que entendi */}
       {temAlgo && (
-        <div className="anim-aparece rounded-2xl border border-line bg-surface p-3">
+        <div className="anim-aparece rounded-2xl bg-surface p-3">
           <div className="mb-3 flex items-baseline justify-between gap-3">
             <span className="flex min-w-0 items-center gap-2">
               {tipo === 'receita' ? (
@@ -220,7 +220,7 @@ export function LancamentoRapido({
               aoMudar={(v) => setOv((o) => ({ ...o, conta_id: v }))}
             />
 
-            <label className="relative inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-line bg-card px-2.5 py-1.5 text-xs font-medium text-muted hover:text-ink">
+            <label className="relative inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-card px-2.5 py-1.5 text-xs font-medium text-muted hover:text-ink">
               <Calendar size={13} />
               {dataRelativa(data)}
               <input
@@ -252,7 +252,7 @@ export function LancamentoRapido({
                   categoria_id: null,
                 }))
               }
-              className="ml-auto rounded-full border border-line bg-card px-2.5 py-1.5 text-xs font-medium text-muted transition hover:text-ink"
+              className="ml-auto rounded-full bg-card px-2.5 py-1.5 text-xs font-medium text-muted transition hover:text-ink"
             >
               {tipo === 'despesa' ? 'É entrada?' : 'É saída?'}
             </button>
@@ -262,7 +262,7 @@ export function LancamentoRapido({
 
       {/* ---------------------------------------------------- desfazer */}
       {ultimo && (
-        <div className="anim-sobe flex items-center justify-between gap-3 rounded-xl border border-line bg-card px-3 py-2.5">
+        <div className="anim-sobe flex items-center justify-between gap-3 rounded-xl bg-card px-3 py-2.5">
           <p className="min-w-0 truncate text-sm text-muted">
             <span className="font-semibold text-ink">{ultimo[0].descricao}</span>{' '}
             {brl(ultimo.reduce((s, l) => s + l.valor, 0))} lançado

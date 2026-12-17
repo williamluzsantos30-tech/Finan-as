@@ -88,7 +88,7 @@ export function ImportarPlanilha() {
               <Numero rotulo="Metas" valor={String(previa.resumo.metas)} />
             </div>
 
-            <div className="rounded-xl border border-line bg-surface p-3 text-sm">
+            <div className="rounded-xl bg-surface p-3 text-sm">
               <p className="flex justify-between gap-3">
                 <span className="text-muted">Total que entrou</span>
                 <strong className="tabular text-positivo">
@@ -106,7 +106,7 @@ export function ImportarPlanilha() {
             </div>
 
             {previa.avisos.length > 0 && (
-              <div className="rounded-xl border border-line bg-surface p-3">
+              <div className="rounded-xl bg-surface p-3">
                 <p className="mb-2 flex items-center gap-2 text-xs font-semibold text-ink">
                   <AlertTriangle size={14} className="text-brand" />
                   Decisões que tomei — vale ler
@@ -161,7 +161,7 @@ export function ImportarPlanilha() {
 
 function Numero({ rotulo, valor }: { rotulo: string; valor: string }) {
   return (
-    <div className="rounded-xl border border-line bg-surface p-2.5">
+    <div className="rounded-xl bg-surface p-2.5">
       <p className="text-xs text-muted">{rotulo}</p>
       <p className="mt-0.5 text-lg font-bold tabular text-ink">{valor}</p>
     </div>

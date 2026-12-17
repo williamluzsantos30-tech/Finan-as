@@ -169,7 +169,7 @@ export function SeletorIcone({
   return (
     <div>
       <span className="mb-1.5 block text-xs font-semibold text-muted">Ícone</span>
-      <div className="max-h-56 overflow-y-auto rounded-xl border border-line bg-surface p-2">
+      <div className="max-h-56 overflow-y-auto rounded-xl bg-surface p-2">
         {GRUPOS_ICONES.map((g) => (
           <div key={g.titulo} className="mb-2 last:mb-0">
             <p className="mb-1 px-1 text-[0.65rem] font-semibold uppercase tracking-wide text-faint">

@@ -8,9 +8,10 @@ export const cn = (...cs: (string | false | null | undefined)[]) =>
 
 type Variante = 'primario' | 'secundario' | 'fantasma' | 'perigo'
 const VARIANTES: Record<Variante, string> = {
-  primario: 'bg-brand text-white hover:brightness-110 active:brightness-95',
-  secundario: 'bg-card border border-line text-ink hover:bg-surface',
-  fantasma: 'text-muted hover:bg-line/50 hover:text-ink',
+  primario:
+    'bg-brand-gradient text-white shadow-[0_6px_18px_-8px_rgba(37,99,235,0.8)] hover:brightness-110 active:brightness-95',
+  secundario: 'bg-card text-ink ring-1 ring-inset ring-line/70 hover:brightness-110',
+  fantasma: 'text-muted hover:bg-card hover:text-ink',
   perigo: 'bg-negativo/10 text-negativo border border-negativo/30 hover:bg-negativo/20',
 }
 
@@ -21,6 +22,7 @@ export function Button({
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variante?: Variante }) {
   return (
     <button
+      data-variante={variante}
       {...props}
       className={cn(
         'inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold',
@@ -36,7 +38,7 @@ export function Button({
 // ----------------------------------------------------------------- Campos
 
 const campoBase =
-  'w-full rounded-xl bg-card border border-line px-3.5 py-2.5 text-ink placeholder:text-faint ' +
+  'w-full rounded-xl bg-card ring-1 ring-inset ring-line px-3.5 py-2.5 text-ink placeholder:text-faint ' +
   'focus:outline-none focus:ring-2 focus:ring-brand/60 focus:border-brand transition'
 
 export function Campo({
@@ -84,7 +86,7 @@ export function Cartao({
   acao?: ReactNode
 }) {
   return (
-    <section className={cn('rounded-2xl border border-line bg-card p-4 sm:p-5', className)}>
+    <section className={cn('cartao p-4 sm:p-5', className)}>
       {(titulo || acao) && (
         <header className="mb-4 flex items-center justify-between gap-3">
           {typeof titulo === 'string' ? (
@@ -135,7 +137,7 @@ export function Modal({
         aria-modal="true"
         aria-label={titulo}
         className={cn(
-          'relative w-full rounded-t-3xl border border-line bg-card shadow-2xl anim-sobe',
+          'relative w-full rounded-t-3xl bg-card shadow-2xl anim-sobe',
           'max-h-[92vh] overflow-y-auto sm:rounded-2xl',
           largura,
         )}
@@ -230,7 +232,7 @@ export function Alternador<T extends string>({
   return (
     <div
       role="tablist"
-      className={cn('inline-flex rounded-xl border border-line bg-surface p-1', className)}
+      className={cn('inline-flex rounded-xl bg-surface p-1', className)}
     >
       {opcoes.map((o) => (
         <button

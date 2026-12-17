@@ -297,7 +297,7 @@ function Tile({
   cor?: string
 }) {
   return (
-    <div className="rounded-2xl border border-line bg-card p-3.5">
+    <div className="rounded-2xl bg-card p-3.5">
       <p className="flex items-center gap-1.5 text-xs font-medium text-muted">
         {cor && <span className="h-2 w-2 rounded-full" style={{ background: cor }} />}
         {rotulo}
@@ -384,7 +384,7 @@ function ModalMeta({
         <SeletorIcone valor={icone} cor={cor} aoMudar={setIcone} />
 
         {meta && (
-          <label className="flex items-center gap-2.5 rounded-xl border border-line bg-surface px-3 py-2.5">
+          <label className="flex items-center gap-2.5 rounded-xl bg-surface px-3 py-2.5">
             <input
               type="checkbox"
               checked={concluida}

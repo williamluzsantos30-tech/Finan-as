@@ -92,15 +92,19 @@ export function Revisar() {
   // ------------------------------------------------------------ tem fila
   return (
     <div className="flex flex-col gap-4">
-      <Cartao className="border-brand/40 bg-brand/5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      {/* bloco de abertura: o unico lugar da tela com fundo proprio */}
+      <section className="fundo-marca rounded-2xl p-5 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="min-w-0">
-            <p className="flex items-center gap-2 text-base font-bold text-ink">
-              <Inbox size={18} className="text-brand" />
-              {pendentes.length}{' '}
-              {pendentes.length === 1 ? 'lançamento para conferir' : 'lançamentos para conferir'}
+            <p className="flex items-center gap-2 text-sm font-medium text-white/70">
+              <Inbox size={16} />
+              Chegou do banco
             </p>
-            <p className="mt-1 text-xs text-muted">
+            <p className="mt-1.5 text-2xl font-bold tracking-tight text-white">
+              {pendentes.length}{' '}
+              {pendentes.length === 1 ? 'para conferir' : 'para conferir'}
+            </p>
+            <p className="mt-1 text-sm text-white/70">
               Toque na categoria certa. O app aprende e, da próxima, já vem pronto.
             </p>
           </div>
@@ -111,7 +115,7 @@ export function Revisar() {
             </Button>
           )}
         </div>
-      </Cartao>
+      </section>
 
       {semPalpite.length > 0 && (
         <Secao
@@ -188,7 +192,7 @@ function ItemRevisao({
   }, [dados.categorias, dados.lancamentos, l.categoria_id, l.tipo])
 
   return (
-    <li className="rounded-2xl border border-line bg-surface p-3">
+    <li className="rounded-2xl bg-surface p-3">
       <div className="mb-2.5 flex items-start justify-between gap-3">
         <span className="flex min-w-0 items-center gap-2.5">
           <IconeEmCaixa
@@ -233,7 +237,7 @@ function ItemRevisao({
               key={c.id}
               onClick={() => aoConfirmar(l.id, c.id)}
               title={c.nome}
-              className="flex shrink-0 items-center gap-1.5 rounded-xl border border-line bg-card px-2.5 py-2 text-xs font-medium text-muted transition hover:text-ink"
+              className="flex shrink-0 items-center gap-1.5 rounded-xl bg-card px-2.5 py-2 text-xs font-medium text-muted transition hover:text-ink"
             >
               <span style={{ color: c.cor }}>
                 <Icone nome={c.icone} size={14} />
@@ -243,7 +247,7 @@ function ItemRevisao({
           ))}
         <button
           onClick={() => aoConfirmar(l.id, null)}
-          className="shrink-0 rounded-xl border border-line bg-card px-2.5 py-2 text-xs text-faint transition hover:text-ink"
+          className="shrink-0 rounded-xl bg-card px-2.5 py-2 text-xs text-faint transition hover:text-ink"
         >
           Sem categoria
         </button>

@@ -157,7 +157,7 @@ export function Painel() {
               return (
                 <li
                   key={c.id}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-line px-3 py-2.5"
+                  className="flex items-center justify-between gap-3 rounded-xl bg-surface px-3 py-2.5"
                 >
                   <span className="flex min-w-0 items-center gap-2.5">
                     <IconeEmCaixa nome={c.icone} cor={c.cor} size={34} icone={16} />
@@ -289,7 +289,7 @@ export function Painel() {
             return (
               <li
                 key={c.id}
-                className="flex items-center justify-between gap-3 rounded-xl border border-line px-3 py-2.5"
+                className="flex items-center justify-between gap-3 rounded-xl bg-surface px-3 py-2.5"
               >
                 <span className="flex min-w-0 items-center gap-2.5">
                   <IconeEmCaixa nome={c.icone} cor={c.cor} size={34} icone={16} />
@@ -336,7 +336,7 @@ function Tile({
   icone?: React.ReactNode
 }) {
   return (
-    <div className="rounded-2xl border border-line bg-card p-3.5">
+    <div className="rounded-2xl bg-card p-3.5">
       <p className="flex items-center gap-1.5 text-xs font-medium text-muted">
         {icone}
         {rotulo}

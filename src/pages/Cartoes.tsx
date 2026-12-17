@@ -239,7 +239,7 @@ export function Cartoes() {
             {proximas.map((p) => (
               <li
                 key={p.comp}
-                className="flex items-center justify-between rounded-xl border border-line px-3 py-2.5"
+                className="flex items-center justify-between rounded-xl bg-surface px-3 py-2.5"
               >
                 <button
                   onClick={() => setComp(p.comp)}

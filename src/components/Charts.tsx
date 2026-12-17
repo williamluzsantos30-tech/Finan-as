@@ -226,7 +226,7 @@ export function BarrasMeses({ pontos }: { pontos: PontoMes[] }) {
       </svg>
 
       {p && (
-        <div className="pointer-events-none absolute left-1/2 top-0 -translate-x-1/2 rounded-xl border border-line bg-card px-3 py-2 text-xs shadow-lg">
+        <div className="pointer-events-none absolute left-1/2 top-0 -translate-x-1/2 rounded-xl bg-card px-3 py-2 text-xs shadow-lg">
           <p className="mb-1 font-semibold text-ink">{mesLabel(p.comp)}</p>
           <p className="tabular text-muted">
             Entradas <span className="font-semibold text-ink">{brl(p.receitas)}</span>
@@ -410,7 +410,7 @@ export function LinhaAnual({ linhas }: { linhas: LinhaAno[] }) {
       </div>
 
       {p && !p.futuro && (
-        <div className="pointer-events-none absolute right-2 top-0 rounded-xl border border-line bg-card px-3 py-2 text-xs shadow-lg">
+        <div className="pointer-events-none absolute right-2 top-0 rounded-xl bg-card px-3 py-2 text-xs shadow-lg">
           <p className="mb-1 font-semibold text-ink">{mesLabel(p.comp)}</p>
           <p className="tabular text-muted">
             Entradas <span className="font-semibold text-ink">{brl(p.entradas)}</span>

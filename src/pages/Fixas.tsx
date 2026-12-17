@@ -170,7 +170,7 @@ function Resumo({
   tom?: 'neutro' | 'bom' | 'ruim'
 }) {
   return (
-    <div className="rounded-2xl border border-line bg-card p-3.5">
+    <div className="rounded-2xl bg-card p-3.5">
       <p className="text-xs font-medium text-muted">{rotulo}</p>
       <p
         className={cn(
@@ -280,7 +280,7 @@ function ModalFixa({
             ))}
         </Escolha>
 
-        <label className="flex items-center gap-2.5 rounded-xl border border-line bg-surface px-3 py-2.5">
+        <label className="flex items-center gap-2.5 rounded-xl bg-surface px-3 py-2.5">
           <input
             type="checkbox"
             checked={ativa}

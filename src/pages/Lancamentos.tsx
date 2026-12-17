@@ -64,7 +64,7 @@ export function Lancamentos() {
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
             placeholder="Buscar por descrição, categoria ou conta"
-            className="w-full rounded-xl border border-line bg-card py-2.5 pl-9 pr-3 placeholder:text-faint focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/60"
+            className="w-full rounded-xl bg-card py-2.5 pl-9 pr-3 placeholder:text-faint focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/60"
           />
         </label>
         <div className="flex gap-2">
@@ -124,7 +124,7 @@ export function Lancamentos() {
               <p className="mb-1.5 px-1 text-xs font-semibold uppercase tracking-wide text-faint">
                 {dataRelativa(dia)}
               </p>
-              <ul className="overflow-hidden rounded-2xl border border-line bg-card">
+              <ul className="overflow-hidden rounded-2xl bg-card">
                 {itens.map((l, i) => (
                   <ItemLancamento
                     key={l.id}

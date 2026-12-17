@@ -228,7 +228,7 @@ function Tile({
   tom?: 'neutro' | 'bom' | 'ruim'
 }) {
   return (
-    <div className="rounded-2xl border border-line bg-card p-3.5">
+    <div className="rounded-2xl bg-card p-3.5">
       <p className="text-xs font-medium text-muted">{rotulo}</p>
       <p
         className={cn(

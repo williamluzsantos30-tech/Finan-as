@@ -65,15 +65,17 @@ function Shell() {
   }
 
   return (
-    <div className="mx-auto flex min-h-full max-w-5xl flex-col">
+    <div className="relative mx-auto flex min-h-full max-w-5xl flex-col">
+      {/* luz da marca: nasce no alto e se dissolve na pagina, sem borda */}
+      <div className="luz-topo" aria-hidden />
       {/* ---------------------------------------------------------- topo */}
-      <header className="safe-top sticky top-0 z-30 border-b border-line bg-surface/85 px-4 pb-2 backdrop-blur">
+      <header className="safe-top sticky top-0 z-30 bg-surface/70 px-4 pb-2 backdrop-blur-xl">
         <div className="flex items-center justify-between gap-3">
           <span className="flex items-center gap-2 font-bold tracking-tight">
             <span className="grid h-7 w-7 place-items-center rounded-lg bg-brand text-white">
               <Wallet size={15} />
             </span>
-            Minhas Finanças
+            <span className="text-brand-gradient">Minhas Finanças</span>
           </span>
 
           <div className="flex items-center gap-1">
@@ -108,7 +110,7 @@ function Shell() {
               className={({ isActive }) =>
                 cn(
                   'flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium transition',
-                  isActive ? 'bg-line/70 text-ink' : 'text-muted hover:text-ink',
+                  isActive ? 'bg-card text-ink' : 'text-muted hover:text-ink',
                 )
               }
             >
@@ -135,7 +137,7 @@ function Shell() {
       </main>
 
       {/* ------------------------------------------- barra inferior (mobile) */}
-      <nav className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-line bg-card/95 px-2 pt-1.5 backdrop-blur sm:hidden">
+      <nav className="safe-bottom fixed inset-x-0 bottom-0 z-30 bg-surface/80 px-2 pt-1.5 backdrop-blur-xl sm:hidden">
         <div className="mx-auto flex max-w-lg items-center justify-around">
           {ABAS_MOBILE.map((a) => (
             <AbaMobile key={a.to} {...a} />

@@ -144,7 +144,7 @@ export function ImportarOFX() {
             </div>
 
             {previa.concilia > 0 && (
-              <p className="rounded-xl border border-line bg-surface p-3 text-xs leading-relaxed text-muted">
+              <p className="rounded-xl bg-surface p-3 text-xs leading-relaxed text-muted">
                 <Link2 size={13} className="mr-1 inline text-brand" />
                 <strong className="text-ink">{previa.concilia}</strong> transações batem com
                 lançamentos que você já tinha digitado (mesmo valor, data próxima). Em vez de
@@ -160,7 +160,7 @@ export function ImportarOFX() {
               </p>
             )}
 
-            <label className="flex items-start gap-2.5 rounded-xl border border-line bg-surface px-3 py-2.5">
+            <label className="flex items-start gap-2.5 rounded-xl bg-surface px-3 py-2.5">
               <input
                 type="checkbox"
                 checked={inverter}
@@ -180,7 +180,7 @@ export function ImportarOFX() {
             </label>
 
             {/* ---------------------------------------------------- lista */}
-            <div className="max-h-72 overflow-y-auto rounded-xl border border-line">
+            <div className="max-h-72 overflow-y-auto rounded-xl bg-surface">
               <ul className="divide-y divide-line">
                 {previa.linhas.map((l) => {
                   const cat = dados.categorias.find((c) => c.id === l.categoria_id)
@@ -238,7 +238,7 @@ export function ImportarOFX() {
               </ul>
             </div>
 
-            <div className="rounded-xl border border-line bg-surface p-3 text-sm">
+            <div className="rounded-xl bg-surface p-3 text-sm">
               <p className="flex justify-between gap-3">
                 <span className="text-muted">Entra (novos)</span>
                 <strong className="tabular text-positivo">{brl(previa.totalEntradas)}</strong>
