@@ -6,6 +6,7 @@ import {
   fixasPendentes,
   gastoPorCategoria,
   orcamentos,
+  compromissosFuturos,
   dinheiroLivre,
   frescor,
   podeGastarPorDia,
@@ -40,6 +41,7 @@ export function Painel() {
   const formas = useMemo(() => saidasPorForma(dados, comp), [dados, comp])
   const fresco = useMemo(() => frescor(dados), [dados])
   const livre = useMemo(() => dinheiroLivre(dados, comp), [dados, comp])
+  const futuros = useMemo(() => compromissosFuturos(dados, 6), [dados])
   const metas = useMemo(() => progressoMetas(dados).filter((m) => !m.meta.concluida), [dados])
 
   const contas = dados.contas.filter((c) => c.tipo !== 'cartao' && !c.arquivada)
@@ -110,6 +112,36 @@ export function Painel() {
           tom={sobra >= 0 ? 'bom' : 'ruim'}
         />
       </div>
+
+      {/* --------------------------------------------- comprometido adiante */}
+      {futuros.some((m) => m.parcelas > 0) && (
+        <Cartao titulo="Já comprometido nos próximos meses">
+          <p className="-mt-2 mb-3 text-xs text-faint">
+            Parcelas e contas fixas que já estão marcadas. Não entram no "livre para gastar"
+            acima — elas pesam no mês delas, não hoje.
+          </p>
+          <ul className="flex flex-col gap-2">
+            {futuros.map((m) => (
+              <li key={m.comp} className="flex items-center justify-between gap-3 rounded-xl bg-surface px-3 py-2.5">
+                <span className="min-w-0">
+                  <span className="block truncate text-sm font-medium text-ink">
+                    {mesLabel(m.comp)}
+                  </span>
+                  <span className="block text-xs text-faint">
+                    {m.qtdParcelas > 0
+                      ? `${m.qtdParcelas} ${m.qtdParcelas === 1 ? 'parcela' : 'parcelas'}`
+                      : 'só as fixas'}
+                    {m.fixas > 0 && ` · fixas ${brl(m.fixas)}`}
+                  </span>
+                </span>
+                <span className="shrink-0 text-sm font-semibold text-ink tabular">
+                  {brl(m.total)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Cartao>
+      )}
 
       {/* ------------------------------------------------- fixas pendentes */}
       {pendentes.length > 0 && (

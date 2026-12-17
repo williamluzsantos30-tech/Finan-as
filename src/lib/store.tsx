@@ -22,6 +22,7 @@ import type {
 import { competenciaDe, dataNoMes, hojeISO, norm, uid } from './format'
 import { competenciaFatura, dividirParcelas, somaMesesData } from './fatura'
 import { adivinharCategoria, palavraChave } from './parse'
+import { acharContraparte } from './calc'
 import { dadosIniciais, iconeDaConta, proximaCor } from './seed'
 import { iconeSugerido } from './icones'
 import { getSupabase, supabaseAtivo } from './supabase'
@@ -43,6 +44,9 @@ interface Store {
   excluirLancamento: (id: string, todasAsParcelas?: boolean) => void
   alternarPago: (id: string) => void
   aprenderRegra: (descricao: string, categoria_id: string) => void
+  /** marca como dinheiro andando entre contas suas; devolve se achou o par */
+  marcarTransferencia: (id: string) => { ok: boolean; comPar: boolean }
+  desfazerTransferencia: (id: string) => void
   /** revisao do que veio do banco */
   revisarLancamento: (id: string, categoria_id: string | null) => void
   revisarVarios: (ids: string[]) => void
@@ -418,6 +422,41 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         ...dados,
         lancamentos: dados.lancamentos.map((l) =>
           set.has(l.id) ? { ...l, revisado: true } : l,
+        ),
+      })
+    },
+    [dados, persistir],
+  )
+
+  const marcarTransferencia = useCallback(
+    (id: string) => {
+      const alvo = dados.lancamentos.find((l) => l.id === id)
+      if (!alvo) return { ok: false, comPar: false }
+      const par = acharContraparte(dados, alvo)
+      const tid = uid()
+      // sem par e normal: a outra ponta pode estar num extrato que voce ainda
+      // nao trouxe. Marcar so um lado ja tira o valor do gasto do mes.
+      const ids = new Set([id, ...(par ? [par.id] : [])])
+      persistir({
+        ...dados,
+        lancamentos: dados.lancamentos.map((l) =>
+          ids.has(l.id) ? { ...l, transferencia_id: tid, revisado: true } : l,
+        ),
+      })
+      return { ok: true, comPar: Boolean(par) }
+    },
+    [dados, persistir],
+  )
+
+  const desfazerTransferencia = useCallback(
+    (id: string) => {
+      const alvo = dados.lancamentos.find((l) => l.id === id)
+      if (!alvo?.transferencia_id) return
+      const tid = alvo.transferencia_id
+      persistir({
+        ...dados,
+        lancamentos: dados.lancamentos.map((l) =>
+          l.transferencia_id === tid ? { ...l, transferencia_id: null } : l,
         ),
       })
     },
@@ -801,6 +840,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       excluirLancamento,
       alternarPago,
       aprenderRegra,
+      marcarTransferencia,
+      desfazerTransferencia,
       revisarLancamento,
       revisarVarios,
       salvarFixa,
@@ -829,6 +870,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [
       dados, carregando, sync, syncMsg,
       novoLancamento, editarLancamento, excluirLancamento, alternarPago, aprenderRegra, revisarLancamento, revisarVarios,
+      marcarTransferencia, desfazerTransferencia,
       salvarFixa, excluirFixa, lancarFixa, lancarTodasFixas,
       pagarFatura, desfazerPagamentoFatura,
       salvarMeta, excluirMeta, salvarAporte, excluirAporte, salvarSaldo, excluirSaldo,

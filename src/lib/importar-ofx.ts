@@ -7,7 +7,7 @@ import { lerOFX, limparDescricao, type ExtratoOFX, type TransacaoOFX } from './o
 /** quantos dias de folga para considerar que o OFX e o seu lancamento manual sao a mesma compra */
 const JANELA_DIAS = 4
 
-export type Situacao = 'novo' | 'ja_importado' | 'concilia'
+export type Situacao = 'novo' | 'ja_importado' | 'concilia' | 'transferencia'
 
 export interface LinhaOFX {
   transacao: TransacaoOFX
@@ -28,6 +28,7 @@ export interface PreviaOFX {
   novos: number
   jaImportados: number
   concilia: number
+  transferencias: number
   totalEntradas: number
   totalSaidas: number
   periodo: { de: string; ate: string }
@@ -104,6 +105,30 @@ export function analisarOFX(
       }
     }
 
+    // outra ponta de um Pix entre contas suas: ja existe o lado oposto, em
+    // outra conta, mesmo valor e data proxima. Nao e gasto novo.
+    const contraparte = dados.lancamentos.find(
+      (x) =>
+        !x.transferencia_id &&
+        x.conta_id !== conta.id &&
+        x.tipo !== tipo &&
+        Math.abs(x.valor - valor) < 0.005 &&
+        Math.abs(
+          (fromISO(x.data).getTime() - fromISO(t.data).getTime()) / 86400000,
+        ) <= JANELA_DIAS,
+    )
+    if (contraparte) {
+      return {
+        transacao: t,
+        situacao: 'transferencia',
+        existente: contraparte,
+        descricao,
+        categoria_id: null,
+        tipo,
+        incluir: true,
+      }
+    }
+
     return {
       transacao: t,
       situacao: 'novo',
@@ -123,6 +148,7 @@ export function analisarOFX(
     novos: novas.length,
     jaImportados: linhas.filter((l) => l.situacao === 'ja_importado').length,
     concilia: linhas.filter((l) => l.situacao === 'concilia').length,
+    transferencias: linhas.filter((l) => l.situacao === 'transferencia').length,
     totalEntradas: novas.filter((l) => l.tipo === 'receita').reduce((s, l) => s + Math.abs(inverterSinais ? -l.transacao.valor : l.transacao.valor), 0),
     totalSaidas: novas.filter((l) => l.tipo === 'despesa').reduce((s, l) => s + Math.abs(inverterSinais ? -l.transacao.valor : l.transacao.valor), 0),
     periodo: { de: datas[0], ate: datas[datas.length - 1] },
@@ -142,12 +168,41 @@ export function aplicarOFX(
 
   const criados: Lancamento[] = []
   const carimbar = new Map<string, string>() // id do lancamento -> fitid
+  const transferir = new Map<string, string>() // id do lancamento -> id da transferencia
 
   for (const linha of previa.linhas) {
     if (!linha.incluir || linha.situacao === 'ja_importado') continue
 
     if (linha.situacao === 'concilia' && linha.existente) {
       carimbar.set(linha.existente.id, linha.transacao.fitid)
+      continue
+    }
+
+    if (linha.situacao === 'transferencia' && linha.existente) {
+      // cria esta ponta e amarra na que ja existia
+      const tid = uid()
+      transferir.set(linha.existente.id, tid)
+      const assinado = inverterSinais ? -linha.transacao.valor : linha.transacao.valor
+      criados.push({
+        id: uid(),
+        data: linha.transacao.data,
+        descricao: linha.descricao || 'Transferência',
+        valor: Math.abs(assinado),
+        tipo: linha.tipo,
+        categoria_id: null,
+        conta_id: conta.id,
+        pago: true,
+        fixa_id: null,
+        parcela: null,
+        parcelas: null,
+        compra_id: null,
+        competencia: null,
+        obs: null,
+        externo_id: linha.transacao.fitid,
+        revisado: true,
+        transferencia_id: tid,
+        criado_em: agora,
+      })
       continue
     }
 
@@ -178,6 +233,9 @@ export function aplicarOFX(
 
   const lancamentos = dados.lancamentos
     .map((l) => (carimbar.has(l.id) ? { ...l, externo_id: carimbar.get(l.id)! } : l))
+    .map((l) =>
+      transferir.has(l.id) ? { ...l, transferencia_id: transferir.get(l.id)!, revisado: true } : l,
+    )
     .concat(criados)
 
   return {

@@ -14,8 +14,58 @@ import { competenciaFatura } from './fatura'
 
 const soma = <T extends { valor: number }>(ls: T[]) => ls.reduce((s, l) => s + l.valor, 0)
 
-/** exclui pagamentos de fatura: eles movem dinheiro, mas nao sao gasto novo */
-const gastoReal = (ls: Lancamento[]) => ls.filter((l) => !l.pagamento_fatura)
+/**
+ * Só o que é gasto ou ganho de verdade.
+ *
+ * Fica de fora o dinheiro que apenas muda de lugar: pagamento de fatura e
+ * transferencia entre contas suas. Os dois mexem em saldo, nenhum dos dois é
+ * dinheiro entrando ou saindo da sua vida — contá-los inflaria o mês dos dois
+ * lados.
+ */
+const gastoReal = (ls: Lancamento[]) =>
+  ls.filter((l) => !l.pagamento_fatura && !l.transferencia_id)
+
+/** o par de uma transferencia: a outra ponta, na outra conta */
+export function outraPonta(dados: Dados, l: Lancamento): Lancamento | null {
+  if (!l.transferencia_id) return null
+  return (
+    dados.lancamentos.find(
+      (x) => x.transferencia_id === l.transferencia_id && x.id !== l.id,
+    ) ?? null
+  )
+}
+
+/**
+ * Procura, em outra conta, o lancamento que e o outro lado deste: valor igual,
+ * sinal oposto, data proxima. E assim que um Pix entre contas suas aparece no
+ * extrato — duas linhas, em arquivos diferentes.
+ */
+export function acharContraparte(
+  dados: Dados,
+  l: Lancamento,
+  janelaDias = 3,
+): Lancamento | null {
+  const alvo = l.tipo === 'despesa' ? 'receita' : 'despesa'
+  const candidatos = dados.lancamentos.filter(
+    (x) =>
+      x.id !== l.id &&
+      !x.transferencia_id &&
+      x.conta_id !== l.conta_id &&
+      x.tipo === alvo &&
+      Math.abs(x.valor - l.valor) < 0.005 &&
+      Math.abs(
+        (fromISO(x.data).getTime() - fromISO(l.data).getTime()) / 86400000,
+      ) <= janelaDias,
+  )
+  // o mais proximo no tempo tem mais chance de ser o par certo
+  return (
+    candidatos.sort(
+      (a, b) =>
+        Math.abs(fromISO(a.data).getTime() - fromISO(l.data).getTime()) -
+        Math.abs(fromISO(b.data).getTime() - fromISO(l.data).getTime()),
+    )[0] ?? null
+  )
+}
 
 export const ehCartao = (contas: Conta[], id: string) =>
   contas.find((c) => c.id === id)?.tipo === 'cartao'
@@ -162,6 +212,45 @@ export function dinheiroLivre(dados: Dados, comp: string) {
     comprometido: aVencer + totalFaturas,
     livre: emCaixa - aVencer - totalFaturas,
   }
+}
+
+export interface MesComprometido {
+  comp: string
+  /** parcelas e lancamentos ja marcados para esse mes */
+  parcelas: number
+  /** contas fixas ativas que caem todo mes */
+  fixas: number
+  total: number
+  /** quantas parcelas, para a frase "em N parcelas" */
+  qtdParcelas: number
+}
+
+/**
+ * O que já tem dono nos meses que vêm.
+ *
+ * Fica FORA do "livre para gastar" de propósito: parcela de janeiro não
+ * diminui o que você pode gastar hoje. Mas precisa estar à vista em algum
+ * lugar — senão as 11 parcelas restantes do sofá ficam invisíveis e você se
+ * sente mais folgado do que está.
+ */
+export function compromissosFuturos(dados: Dados, meses = 6): MesComprometido[] {
+  const compAtual = competenciaDe(hojeISO())
+  const fixasMensais = soma(dados.fixas.filter((f) => f.ativa && f.tipo === 'despesa'))
+
+  return Array.from({ length: meses }, (_, i) => {
+    const comp = somaMes(compAtual, i + 1)
+    const doMes = gastoReal(lancamentosDoMes(dados.lancamentos, comp)).filter(
+      (l) => l.tipo === 'despesa',
+    )
+    const parcelas = soma(doMes)
+    return {
+      comp,
+      parcelas,
+      fixas: fixasMensais,
+      total: parcelas + fixasMensais,
+      qtdParcelas: doMes.filter((l) => l.parcelas).length,
+    }
+  })
 }
 
 export function resumoMes(dados: Dados, comp: string): ResumoMes {

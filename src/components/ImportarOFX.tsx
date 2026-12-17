@@ -1,5 +1,13 @@
 import { useMemo, useRef, useState } from 'react'
-import { ArrowDownLeft, ArrowUpRight, Banknote, Check, Link2, Loader2 } from 'lucide-react'
+import {
+  ArrowDownLeft,
+  ArrowLeftRight,
+  ArrowUpRight,
+  Banknote,
+  Check,
+  Link2,
+  Loader2,
+} from 'lucide-react'
 import { useStore } from '@/lib/store'
 import type { Conta } from '@/types'
 import type { PreviaOFX } from '@/lib/importar-ofx'
@@ -143,6 +151,16 @@ export function ImportarOFX() {
               <Numero rotulo="Já importados" valor={String(previa.jaImportados)} />
             </div>
 
+            {previa.transferencias > 0 && (
+              <p className="rounded-xl bg-surface p-3 text-xs leading-relaxed text-muted">
+                <ArrowLeftRight size={13} className="mr-1 inline text-brand" />
+                <strong className="text-ink">{previa.transferencias}</strong> parecem dinheiro
+                andando entre contas suas (mesmo valor, data próxima, a outra ponta já está no
+                app). Vão entrar como transferência: mexem no saldo, mas não contam como gasto
+                nem como receita.
+              </p>
+            )}
+
             {previa.concilia > 0 && (
               <p className="rounded-xl bg-surface p-3 text-xs leading-relaxed text-muted">
                 <Link2 size={13} className="mr-1 inline text-brand" />
@@ -206,6 +224,11 @@ export function ImportarOFX() {
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm text-ink">{l.descricao}</span>
                         <span className="flex items-center gap-1.5 text-xs text-faint">
+                          {l.situacao === 'transferencia' && (
+                            <span className="flex items-center gap-1 font-medium text-brand">
+                              <ArrowLeftRight size={11} /> entre suas contas
+                            </span>
+                          )}
                           {l.situacao === 'concilia' && (
                             <span className="flex items-center gap-1 font-medium text-brand">
                               <Link2 size={11} /> já lançado

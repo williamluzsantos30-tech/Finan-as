@@ -55,6 +55,13 @@ export interface Lancamento {
   /** false = veio do banco e voce ainda nao olhou. O que voce digita ja nasce
    *  revisado: voce escolheu a categoria na hora. */
   revisado?: boolean
+  /**
+   * Dinheiro andando entre contas SUAS (Pix do Itau pro PicPay, saque).
+   * Mexe no saldo das duas contas, mas nao e gasto nem receita: sem isto, um
+   * Pix de R$ 500 entre contas suas vira R$ 500 de gasto E R$ 500 de entrada.
+   * As duas pontas compartilham o mesmo id.
+   */
+  transferencia_id?: string | null
   /** true quando este lancamento e o PAGAMENTO de uma fatura de cartao:
    *  sai da conta (afeta o saldo) mas nao conta como gasto novo nos relatorios */
   pagamento_fatura?: boolean

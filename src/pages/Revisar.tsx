@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowDownLeft, Check, CheckCheck, Inbox, Sparkles } from 'lucide-react'
+import { ArrowDownLeft, ArrowLeftRight, Check, CheckCheck, Inbox, Sparkles } from 'lucide-react'
 import { useStore } from '@/lib/store'
 import type { Lancamento } from '@/types'
 import { brl, competenciaDe, dataRelativa, hojeISO } from '@/lib/format'
@@ -15,7 +15,7 @@ import { Button, Cartao, Vazio, cn } from '@/components/ui'
  * o que o banco ja mandou. Um toque por item, e o resto o app aprende.
  */
 export function Revisar() {
-  const { dados, revisarLancamento, revisarVarios } = useStore()
+  const { dados, revisarLancamento, revisarVarios, marcarTransferencia } = useStore()
   const [recemFeitos, setRecemFeitos] = useState<string[]>([])
 
   const pendentes = useMemo(
@@ -29,6 +29,11 @@ export function Revisar() {
   /** os que o app ja adivinhou dao para aceitar em bloco */
   const adivinhados = pendentes.filter((l) => l.categoria_id)
   const semPalpite = pendentes.filter((l) => !l.categoria_id)
+
+  const comoTransferencia = (id: string) => {
+    marcarTransferencia(id)
+    setRecemFeitos((v) => [...v, id])
+  }
 
   const confirmar = (id: string, categoria_id: string | null) => {
     revisarLancamento(id, categoria_id)
@@ -136,6 +141,7 @@ export function Revisar() {
           nota="Esses eu não consegui adivinhar."
           itens={semPalpite}
           aoConfirmar={confirmar}
+          aoTransferir={comoTransferencia}
         />
       )}
 
@@ -145,6 +151,7 @@ export function Revisar() {
           nota="Confira se acertei — toque em outra categoria para corrigir."
           itens={adivinhados}
           aoConfirmar={confirmar}
+          aoTransferir={comoTransferencia}
         />
       )}
     </div>
@@ -158,18 +165,20 @@ function Secao({
   nota,
   itens,
   aoConfirmar,
+  aoTransferir,
 }: {
   titulo: string
   nota: string
   itens: Lancamento[]
   aoConfirmar: (id: string, categoria_id: string | null) => void
+  aoTransferir: (id: string) => void
 }) {
   return (
     <Cartao titulo={titulo}>
       <p className="-mt-2 mb-3 text-xs text-faint">{nota}</p>
       <ul className="flex flex-col gap-3">
         {itens.map((l) => (
-          <ItemRevisao key={l.id} l={l} aoConfirmar={aoConfirmar} />
+          <ItemRevisao key={l.id} l={l} aoConfirmar={aoConfirmar} aoTransferir={aoTransferir} />
         ))}
       </ul>
     </Cartao>
@@ -179,9 +188,11 @@ function Secao({
 function ItemRevisao({
   l,
   aoConfirmar,
+  aoTransferir,
 }: {
   l: Lancamento
   aoConfirmar: (id: string, categoria_id: string | null) => void
+  aoTransferir: (id: string) => void
 }) {
   const { dados } = useStore()
   const conta = dados.contas.find((c) => c.id === l.conta_id)
@@ -263,6 +274,14 @@ function ItemRevisao({
           className="shrink-0 rounded-xl bg-card px-2.5 py-2 text-xs text-faint transition hover:text-ink"
         >
           Sem categoria
+        </button>
+        <button
+          onClick={() => aoTransferir(l.id)}
+          title="Dinheiro que só mudou de conta: não conta como gasto"
+          className="flex shrink-0 items-center gap-1.5 rounded-xl bg-card px-2.5 py-2 text-xs text-faint transition hover:text-ink"
+        >
+          <ArrowLeftRight size={13} />
+          Entre minhas contas
         </button>
       </div>
     </li>
