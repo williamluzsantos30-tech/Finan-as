@@ -4,9 +4,10 @@ import { ArrowDownLeft, Check, CheckCheck, Inbox, Sparkles } from 'lucide-react'
 import { useStore } from '@/lib/store'
 import type { Lancamento } from '@/types'
 import { brl, competenciaDe, dataRelativa, hojeISO } from '@/lib/format'
-import { resumoMes } from '@/lib/calc'
+import { frescor, resumoMes } from '@/lib/calc'
 import { Icone, IconeEmCaixa } from '@/lib/icones'
 import { ImportarOFX } from '@/components/ImportarOFX'
+import { AteQuando, AvisoDefasado, quandoFoi } from '@/components/Frescor'
 import { Button, Cartao, Vazio, cn } from '@/components/ui'
 
 /**
@@ -40,6 +41,7 @@ export function Revisar() {
     setRecemFeitos((v) => [...v, ...ids])
   }
 
+  const fresco = useMemo(() => frescor(dados), [dados])
   const comp = competenciaDe(hojeISO())
   const mes = resumoMes(dados, comp)
 
@@ -50,11 +52,13 @@ export function Revisar() {
         <Cartao>
           <Vazio
             icone={<CheckCheck size={28} className="text-positivo" />}
-            titulo="Tudo em dia"
+            titulo={fresco.defasado ? 'Revisão em dia, extrato não' : 'Tudo em dia'}
             texto={
-              dados.lancamentos.length
-                ? 'Nada esperando revisão. Quando você trouxer um extrato novo, ele aparece aqui.'
-                : 'Traga o extrato do banco e eu organizo. Você só confere as categorias.'
+              !dados.lancamentos.length
+                ? 'Traga o extrato do banco e eu organizo. Você só confere as categorias.'
+                : fresco.defasado
+                  ? `Não há nada para conferir, mas o último lançamento foi ${quandoFoi(fresco.diasAtras)}. O que você gastou desde então ainda não está aqui.`
+                  : 'Nada esperando revisão. Quando você trouxer um extrato novo, ele aparece aqui.'
             }
           />
           <div className="mt-2 flex flex-col items-center gap-2">
@@ -67,7 +71,14 @@ export function Revisar() {
         </Cartao>
 
         {dados.lancamentos.length > 0 && (
-          <Cartao titulo="Como está o mês">
+          <Cartao
+            titulo={
+              <span className="flex items-baseline gap-2">
+                <span className="text-sm font-semibold text-ink">Como está o mês</span>
+                <AteQuando f={fresco} />
+              </span>
+            }
+          >
             <div className="grid grid-cols-3 gap-3 text-center">
               <Mini rotulo="Entrou" valor={brl(mes.receitas)} tom="bom" />
               <Mini rotulo="Saiu" valor={brl(mes.despesas)} tom="ruim" />
@@ -92,6 +103,8 @@ export function Revisar() {
   // ------------------------------------------------------------ tem fila
   return (
     <div className="flex flex-col gap-4">
+      <AvisoDefasado f={fresco} />
+
       {/* bloco de abertura: o unico lugar da tela com fundo proprio */}
       <section className="fundo-marca rounded-2xl p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-4">

@@ -9,7 +9,8 @@ import type {
   Lancamento,
   Meta,
 } from '@/types'
-import { competenciaDe, dataNoMes, hojeISO, norm, somaMes, ultimoDiaDoMes } from './format'
+import { competenciaDe, dataNoMes, fromISO, hojeISO, norm, somaMes, ultimoDiaDoMes } from './format'
+import { competenciaFatura } from './fatura'
 
 const soma = <T extends { valor: number }>(ls: T[]) => ls.reduce((s, l) => s + l.valor, 0)
 
@@ -71,6 +72,96 @@ export interface ResumoMes {
   /** despesas + aVencer */
   despesasPrevistas: number
   qtd: number
+}
+
+// ======================================================== atualizacao
+
+export interface Frescor {
+  /** ate quando os dados refletem a realidade (YYYY-MM-DD) */
+  ate: string | null
+  /** dias entre essa data e hoje */
+  diasAtras: number | null
+  /** true quando o dado veio do banco; false quando so ha digitacao manual */
+  doBanco: boolean
+  /** a partir de 4 dias o numero comeca a mentir sem avisar */
+  defasado: boolean
+  /** por conta: util quando um banco esta em dia e o outro nao */
+  porConta: { conta: Conta; ate: string | null; diasAtras: number | null }[]
+}
+
+const diasEntre = (de: string, ate: string) =>
+  Math.round((fromISO(ate).getTime() - fromISO(de).getTime()) / 86400000)
+
+/**
+ * Ate quando da para confiar nos numeros.
+ *
+ * Saldo e gasto do mes sao calculados a partir do que foi lancado. Se o ultimo
+ * extrato e de 9 dias atras, "em caixa hoje" nao e de hoje — e desse dia. Sem
+ * mostrar isso, o app apresenta numero velho com cara de atual.
+ */
+export function frescor(dados: Dados): Frescor {
+  const hoje = hojeISO()
+  const doBanco = dados.lancamentos.filter((l) => l.externo_id)
+  const base = doBanco.length ? doBanco : dados.lancamentos
+
+  const maxData = (ls: Lancamento[]) =>
+    ls.reduce<string | null>((maior, l) => (!maior || l.data > maior ? l.data : maior), null)
+
+  const ate = maxData(base.filter((l) => l.data <= hoje))
+  const porConta = dados.contas
+    .filter((c) => !c.arquivada)
+    .map((conta) => {
+      const daConta = base.filter((l) => l.conta_id === conta.id && l.data <= hoje)
+      const ateConta = maxData(daConta)
+      return {
+        conta,
+        ate: ateConta,
+        diasAtras: ateConta ? diasEntre(ateConta, hoje) : null,
+      }
+    })
+
+  const diasAtras = ate ? diasEntre(ate, hoje) : null
+  return {
+    ate,
+    diasAtras,
+    doBanco: doBanco.length > 0,
+    defasado: diasAtras !== null && diasAtras >= 4,
+    porConta,
+  }
+}
+
+/**
+ * O que sobra depois do que ja tem dono: tira do caixa as contas fixas que
+ * ainda vao cair no mes e as faturas de cartao em aberto.
+ *
+ * "Em caixa" sozinho engana — o salario cai e parece tudo disponivel, mas boa
+ * parte ja esta comprometida.
+ */
+export function dinheiroLivre(dados: Dados, comp: string) {
+  const emCaixa = saldoTotal(dados)
+  const aVencer = soma(fixasPendentes(dados, comp))
+
+  const faturas = dados.contas
+    .filter((c) => c.tipo === 'cartao' && !c.arquivada)
+    .map((cartao) => {
+      const compFatura = competenciaFatura(hojeISO(), cartao)
+      return {
+        cartao,
+        competencia: compFatura,
+        valor: totalFatura(dados.lancamentos, cartao.id, compFatura),
+      }
+    })
+    .filter((f) => f.valor > 0)
+
+  const totalFaturas = faturas.reduce((s, f) => s + f.valor, 0)
+  return {
+    emCaixa,
+    aVencer,
+    totalFaturas,
+    faturas,
+    comprometido: aVencer + totalFaturas,
+    livre: emCaixa - aVencer - totalFaturas,
+  }
 }
 
 export function resumoMes(dados: Dados, comp: string): ResumoMes {

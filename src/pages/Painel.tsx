@@ -6,12 +6,13 @@ import {
   fixasPendentes,
   gastoPorCategoria,
   orcamentos,
+  dinheiroLivre,
+  frescor,
   podeGastarPorDia,
   progressoMetas,
   projecaoMes,
   resumoMes,
   saldoConta,
-  saldoTotal,
   saidasPorForma,
   serieMeses,
   totalFatura,
@@ -21,6 +22,7 @@ import { competenciaFatura, statusFatura, vencimentoFatura } from '@/lib/fatura'
 import { BarraOrcamento, BarrasCategoria, BarrasMeses } from '@/components/Charts'
 import { LancamentoRapido } from '@/components/LancamentoRapido'
 import { SeletorMes } from '@/components/SeletorMes'
+import { AteQuando, AvisoDefasado } from '@/components/Frescor'
 import { IconeEmCaixa } from '@/lib/icones'
 import { Button, Cartao, cn } from '@/components/ui'
 
@@ -36,11 +38,12 @@ export function Painel() {
   const orcs = useMemo(() => orcamentos(dados, comp), [dados, comp])
   const porDia = useMemo(() => podeGastarPorDia(dados, comp), [dados, comp])
   const formas = useMemo(() => saidasPorForma(dados, comp), [dados, comp])
+  const fresco = useMemo(() => frescor(dados), [dados])
+  const livre = useMemo(() => dinheiroLivre(dados, comp), [dados, comp])
   const metas = useMemo(() => progressoMetas(dados).filter((m) => !m.meta.concluida), [dados])
 
   const contas = dados.contas.filter((c) => c.tipo !== 'cartao' && !c.arquivada)
   const cartoes = dados.contas.filter((c) => c.tipo === 'cartao' && !c.arquivada)
-  const emCaixa = saldoTotal(dados)
   const sobra = resumo.receitas - resumo.despesasPrevistas
 
   return (
@@ -54,15 +57,41 @@ export function Painel() {
         <LancamentoRapido />
       </Cartao>
 
+      <AvisoDefasado f={fresco} />
+
       {/* ------------------------------------------------------ numeros */}
-      <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 lg:grid-cols-4">
-        <Tile
-          rotulo="Em caixa hoje"
-          valor={brl(emCaixa)}
-          tom={emCaixa >= 0 ? 'neutro' : 'ruim'}
-          icone={<Wallet size={15} />}
-          detalhe={`${contas.length} ${contas.length === 1 ? 'conta' : 'contas'}`}
-        />
+      {/* O destaque e o dinheiro LIVRE, nao o caixa: o caixa inclui o que ja
+          tem dono (fixas a vencer e fatura aberta) e leva a gastar duas vezes. */}
+      <section className="cartao p-4 sm:p-5">
+        <p className="flex items-center gap-1.5 text-xs font-medium text-muted">
+          <Wallet size={14} />
+          Livre para gastar
+        </p>
+        <p
+          className={cn(
+            'mt-1 text-3xl font-bold tabular tracking-tight',
+            livre.livre >= 0 ? 'text-ink' : 'text-negativo',
+          )}
+        >
+          {brl(livre.livre)}
+        </p>
+        <p className="mt-1.5 text-xs leading-relaxed text-muted">
+          {brl(livre.emCaixa)} em caixa
+          {livre.comprometido > 0 && (
+            <>
+              {' '}
+              − <strong className="text-ink">{brl(livre.comprometido)}</strong> que já tem dono
+              {livre.totalFaturas > 0 && ` (fatura ${brl(livre.totalFaturas)}`}
+              {livre.totalFaturas > 0 && livre.aVencer > 0 && ' + '}
+              {livre.aVencer > 0 && `${livre.totalFaturas > 0 ? '' : '('}fixas ${brl(livre.aVencer)}`}
+              {livre.comprometido > 0 && ')'}
+            </>
+          )}
+        </p>
+        <AteQuando f={fresco} className="mt-2" />
+      </section>
+
+      <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-3">
         <Tile
           rotulo="Entrou no mês"
           valor={brl(resumo.receitas)}
