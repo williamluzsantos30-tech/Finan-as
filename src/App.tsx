@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { NavLink, Navigate, Route, Routes } from 'react-router-dom'
 import type { LucideIcon } from 'lucide-react'
 import {
@@ -18,6 +18,7 @@ import {
 } from 'lucide-react'
 import { StoreProvider, useStore } from '@/lib/store'
 import { useTema } from '@/hooks/useTema'
+import { marcarIcone } from '@/lib/lembrete'
 import { Modal, cn } from '@/components/ui'
 import { LancamentoRapido } from '@/components/LancamentoRapido'
 import { Painel } from '@/pages/Painel'
@@ -55,7 +56,11 @@ const ABAS_MAIS = ABAS.filter((a) =>
 
 function Shell() {
   const { escuro, alternar } = useTema()
-  const { sync, carregando } = useStore()
+  const { dados, sync, carregando } = useStore()
+
+  // contador no icone do app instalado: nao avisa, mas esta la ao desbloquear
+  const pendentes = dados.lancamentos.filter((l) => l.revisado === false).length
+  useEffect(() => marcarIcone(pendentes), [pendentes])
   const [lancando, setLancando] = useState(false)
   const [mais, setMais] = useState(false)
 

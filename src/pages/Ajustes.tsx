@@ -16,6 +16,7 @@ import { iconeDaConta } from '@/lib/seed'
 import { ImportarPlanilha } from '@/components/ImportarPlanilha'
 import { ImportarOFX } from '@/components/ImportarOFX'
 import { ConfigSync } from '@/components/ConfigSync'
+import { Lembrete } from '@/components/Lembrete'
 import { Button, Campo, Cartao, Escolha, Modal, cn } from '@/components/ui'
 
 const TIPOS: { valor: TipoConta; label: string }[] = [
@@ -147,6 +148,11 @@ export function Ajustes() {
         <p className="mt-3 text-xs text-faint">
           Corrigiu a categoria na mão? O app memoriza a palavra e acerta sozinho da próxima vez.
         </p>
+      </Cartao>
+
+      {/* ------------------------------------------------------- lembrete */}
+      <Cartao titulo="Lembrete semanal">
+        <Lembrete />
       </Cartao>
 
       {/* -------------------------------------------------- sincronizacao */}
