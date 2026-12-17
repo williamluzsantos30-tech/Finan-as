@@ -214,45 +214,6 @@ export function dinheiroLivre(dados: Dados, comp: string) {
   }
 }
 
-export interface MesComprometido {
-  comp: string
-  /** parcelas e lancamentos ja marcados para esse mes */
-  parcelas: number
-  /** contas fixas ativas que caem todo mes */
-  fixas: number
-  total: number
-  /** quantas parcelas, para a frase "em N parcelas" */
-  qtdParcelas: number
-}
-
-/**
- * O que já tem dono nos meses que vêm.
- *
- * Fica FORA do "livre para gastar" de propósito: parcela de janeiro não
- * diminui o que você pode gastar hoje. Mas precisa estar à vista em algum
- * lugar — senão as 11 parcelas restantes do sofá ficam invisíveis e você se
- * sente mais folgado do que está.
- */
-export function compromissosFuturos(dados: Dados, meses = 6): MesComprometido[] {
-  const compAtual = competenciaDe(hojeISO())
-  const fixasMensais = soma(dados.fixas.filter((f) => f.ativa && f.tipo === 'despesa'))
-
-  return Array.from({ length: meses }, (_, i) => {
-    const comp = somaMes(compAtual, i + 1)
-    const doMes = gastoReal(lancamentosDoMes(dados.lancamentos, comp)).filter(
-      (l) => l.tipo === 'despesa',
-    )
-    const parcelas = soma(doMes)
-    return {
-      comp,
-      parcelas,
-      fixas: fixasMensais,
-      total: parcelas + fixasMensais,
-      qtdParcelas: doMes.filter((l) => l.parcelas).length,
-    }
-  })
-}
-
 export function resumoMes(dados: Dados, comp: string): ResumoMes {
   const ls = gastoReal(lancamentosDoMes(dados.lancamentos, comp))
   const receitas = soma(ls.filter((l) => l.tipo === 'receita'))
