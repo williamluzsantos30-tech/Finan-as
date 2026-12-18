@@ -221,6 +221,7 @@ function ItemRevisao({
         <span className="flex min-w-0 items-center gap-2.5">
           <IconeEmCaixa
             nome={palpite?.icone}
+            imagem={palpite?.imagem}
             cor={palpite?.cor ?? '#8c8a85'}
             size={36}
             icone={16}
@@ -264,7 +265,11 @@ function ItemRevisao({
               className="flex shrink-0 items-center gap-1.5 rounded-xl bg-card px-2.5 py-2 text-xs font-medium text-muted transition hover:text-ink"
             >
               <span style={{ color: c.cor }}>
-                <Icone nome={c.icone} size={14} />
+                {c.imagem ? (
+                  <img src={c.imagem} alt="" className="h-3.5 w-3.5 rounded object-cover" />
+                ) : (
+                  <Icone nome={c.icone} size={14} />
+                )}
               </span>
               {c.nome}
             </button>

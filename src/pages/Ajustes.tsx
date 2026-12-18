@@ -117,7 +117,7 @@ export function Ajustes() {
                 className="flex w-full items-center justify-between gap-3 py-2.5 text-left"
               >
                 <span className="flex min-w-0 items-center gap-2.5">
-                  <IconeEmCaixa nome={c.icone} cor={c.cor} size={36} icone={16} />
+                  <IconeEmCaixa nome={c.icone} imagem={c.imagem} cor={c.cor} size={36} icone={16} />
                   <span className="truncate text-sm font-medium text-ink">{c.nome}</span>
                   <span className="shrink-0 text-xs text-faint">
                     {c.tipo === 'receita' ? 'entrada' : 'saída'}
@@ -508,6 +508,9 @@ function ModalCategoria({
   aoExcluir: () => void
 }) {
   const [nome, setNome] = useState(categoria?.nome ?? '')
+  const [imagem, setImagem] = useState<string | null>(categoria?.imagem ?? null)
+  const [erroImg, setErroImg] = useState('')
+  const imgRef = useRef<HTMLInputElement>(null)
   const [tipo, setTipo] = useState(categoria?.tipo ?? 'despesa')
   const [cor, setCor] = useState(categoria?.cor ?? PALETA[0])
   const [icone, setIcone] = useState(categoria?.icone ?? iconeSugerido(categoria?.nome ?? ''))
@@ -561,7 +564,51 @@ function ModalCategoria({
           </div>
         </div>
 
-        <SeletorIcone valor={icone} cor={cor} aoMudar={setIcone} />
+        <div>
+          <span className="mb-1.5 block text-xs font-semibold text-muted">Imagem própria</span>
+          <div className="flex items-center gap-3">
+            {imagem && (
+              <img src={imagem} alt="" className="h-11 w-11 shrink-0 rounded-xl object-cover" />
+            )}
+            <Button
+              variante="secundario"
+              onClick={() => imgRef.current?.click()}
+              className="px-3 py-1.5"
+            >
+              <ImagePlus size={15} /> {imagem ? 'Trocar' : 'Escolher imagem'}
+            </Button>
+            {imagem && (
+              <Button variante="fantasma" onClick={() => setImagem(null)} className="px-3 py-1.5">
+                Remover
+              </Button>
+            )}
+          </div>
+          <input
+            ref={imgRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={async (e) => {
+              const f = e.target.files?.[0]
+              e.target.value = ''
+              if (!f) return
+              setErroImg('')
+              try {
+                setImagem(await prepararImagem(f))
+              } catch (err) {
+                setErroImg(err instanceof Error ? err.message : 'Não consegui usar essa imagem.')
+              }
+            }}
+          />
+          {erroImg && <p className="mt-1 text-xs font-medium text-negativo">{erroImg}</p>}
+          <p className="mt-1.5 text-xs text-faint">
+            Havendo imagem, ela entra no lugar do ícone. A cor continua pintando a barra do gasto
+            nos gráficos.
+          </p>
+        </div>
+
+        {/* com imagem escolhida, o seletor de icone so confundiria */}
+        {!imagem && <SeletorIcone valor={icone} cor={cor} aoMudar={setIcone} />}
 
         <div className="mt-2 flex flex-col gap-2">
           <Button
@@ -570,6 +617,7 @@ function ModalCategoria({
               aoSalvar({
                 id: categoria?.id,
                 nome: nome.trim(),
+                imagem,
                 tipo,
                 cor,
                 icone,

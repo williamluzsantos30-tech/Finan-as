@@ -26,6 +26,8 @@ export interface Categoria {
   tipo: TipoLancamento
   cor: string
   icone?: string
+  /** imagem propria, ja reduzida a 96px e em data URI; vence o icone */
+  imagem?: string | null
   /** teto de gasto mensal; 0 = sem teto */
   orcamento: number
   ordem: number

@@ -205,6 +205,7 @@ export function Cartoes() {
                   <span className="flex min-w-0 items-center gap-3">
                     <IconeEmCaixa
                       nome={cat?.icone}
+                      imagem={cat?.imagem}
                       cor={cat?.cor ?? '#8c8a85'}
                       size={34}
                       icone={16}

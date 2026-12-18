@@ -306,7 +306,7 @@ export function Painel() {
           <ul className="flex flex-col gap-3.5">
             {orcs.map((o) => (
               <li key={o.categoria.id} className="flex items-center gap-3">
-                <IconeEmCaixa nome={o.categoria.icone} cor={o.categoria.cor} size={34} icone={16} />
+                <IconeEmCaixa nome={o.categoria.icone} imagem={o.categoria.imagem} cor={o.categoria.cor} size={34} icone={16} />
                 <div className="min-w-0 flex-1">
                   <div className="mb-1.5 flex flex-col gap-0.5 text-sm sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
                     <span className="truncate font-medium text-ink">{o.categoria.nome}</span>

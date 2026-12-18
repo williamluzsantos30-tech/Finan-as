@@ -80,6 +80,7 @@ export function Fixas() {
                   <span className={cn('relative shrink-0', !f.ativa && 'opacity-50')}>
                     <IconeEmCaixa
                       nome={dados.categorias.find((c) => c.id === f.categoria_id)?.icone}
+                      imagem={dados.categorias.find((c) => c.id === f.categoria_id)?.imagem}
                       cor={dados.categorias.find((c) => c.id === f.categoria_id)?.cor ?? '#8c8a85'}
                       size={38}
                       icone={17}

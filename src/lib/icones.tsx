@@ -211,14 +211,27 @@ export function IconeEmCaixa({
   cor,
   size = 36,
   icone = 16,
+  imagem,
   className,
 }: {
   nome?: string | null
   cor: string
   size?: number
   icone?: number
+  /** imagem propria: quando existe, substitui o icone */
+  imagem?: string | null
   className?: string
 }) {
+  if (imagem) {
+    return (
+      <span
+        className={cn('grid shrink-0 place-items-center overflow-hidden rounded-xl', className)}
+        style={{ width: size, height: size }}
+      >
+        <img src={imagem} alt="" className="h-full w-full object-cover" />
+      </span>
+    )
+  }
   return (
     <span
       className={cn('grid shrink-0 place-items-center rounded-xl', className)}
