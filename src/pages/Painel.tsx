@@ -26,6 +26,7 @@ import { ExplicaVisao, SeletorVisao } from '@/components/SeletorVisao'
 import { useVisao } from '@/hooks/useVisao'
 import { AteQuando, AvisoDefasado } from '@/components/Frescor'
 import { IconeEmCaixa } from '@/lib/icones'
+import { MarcaConta } from '@/components/MarcaConta'
 import { Button, Cartao, cn } from '@/components/ui'
 
 export function Painel() {
@@ -195,7 +196,7 @@ export function Painel() {
                   className="flex items-center justify-between gap-3 rounded-xl bg-surface px-3 py-2.5"
                 >
                   <span className="flex min-w-0 items-center gap-2.5">
-                    <IconeEmCaixa nome={c.icone} cor={c.cor} size={34} icone={16} />
+                    <MarcaConta conta={c} size={34} />
                     <span className="min-w-0">
                       <span className="block truncate text-sm font-medium text-ink">{c.nome}</span>
                       <span className="block text-xs text-faint">
@@ -238,7 +239,7 @@ export function Painel() {
           <ul className="flex flex-col gap-3">
             {formas.map((f) => (
               <li key={f.conta.id} className="flex items-center gap-3">
-                <IconeEmCaixa nome={f.conta.icone} cor={f.conta.cor} size={34} icone={16} />
+                <MarcaConta conta={f.conta} size={34} />
                 <div className="min-w-0 flex-1">
                   <div className="mb-1.5 flex items-baseline justify-between gap-3">
                     <span className="flex min-w-0 items-baseline gap-2">
@@ -340,7 +341,7 @@ export function Painel() {
                 className="flex items-center justify-between gap-3 rounded-xl bg-surface px-3 py-2.5"
               >
                 <span className="flex min-w-0 items-center gap-2.5">
-                  <IconeEmCaixa nome={c.icone} cor={c.cor} size={34} icone={16} />
+                  <MarcaConta conta={c} size={34} />
                   <span className="truncate text-sm font-medium text-ink">{c.nome}</span>
                 </span>
                 <span

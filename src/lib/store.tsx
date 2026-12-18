@@ -25,6 +25,7 @@ import { adivinharCategoria, palavraChave } from './parse'
 import { acharContraparte } from './calc'
 import { dadosIniciais, iconeDaConta, proximaCor } from './seed'
 import { iconeSugerido } from './icones'
+import { bancoSugerido } from './bancos'
 import { getSupabase, supabaseAtivo } from './supabase'
 
 const CHAVE = 'financas.dados.v1'
@@ -117,6 +118,8 @@ function migrar(d: Dados): Dados {
     contas: (d.contas ?? []).map((c) => ({
       ...c,
       icone: c.icone ?? iconeSugerido(c.nome, iconeDaConta(c.tipo)),
+      // conta que ja existia ganha a marca pelo nome: "Itaú" vira o laranja
+      banco: c.banco ?? bancoSugerido(c.nome)?.id ?? null,
     })),
     categorias: (d.categorias ?? []).map((c) => ({
       ...c,

@@ -13,6 +13,7 @@ import {
 import { brl, diaMesLabel, hojeISO, mesLabel, somaMes } from '@/lib/format'
 import { SeletorMes } from '@/components/SeletorMes'
 import { IconeEmCaixa } from '@/lib/icones'
+import { MarcaConta } from '@/components/MarcaConta'
 import { Button, Cartao, Escolha, Vazio, cn } from '@/components/ui'
 
 export function Cartoes() {
@@ -88,7 +89,7 @@ export function Cartoes() {
                 )}
                 style={ativo ? { boxShadow: `0 0 0 2px ${c.cor}` } : undefined}
               >
-                <IconeEmCaixa nome={c.icone} cor={c.cor} size={34} icone={16} />
+                <MarcaConta conta={c} size={34} />
                 <span className="min-w-0">
                   <span
                     className={cn(
@@ -112,7 +113,7 @@ export function Cartoes() {
       <Cartao>
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex min-w-0 items-start gap-3">
-            <IconeEmCaixa nome={cartao.icone} cor={cartao.cor} size={42} icone={19} />
+            <MarcaConta conta={cartao} size={42} />
             <div className="min-w-0">
               <p className="text-xs font-medium text-muted">
                 {cartao.nome} · fatura de {mesLabel(comp)}

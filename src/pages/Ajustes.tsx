@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import {
   Download,
+  ImagePlus,
   HelpCircle,
   Plus,
   Trash2,
@@ -9,6 +10,7 @@ import {
 import { useStore } from '@/lib/store'
 import type { Categoria, Conta, TipoConta } from '@/types'
 import { PALETA } from '@/lib/seed'
+import { BANCOS, bancoSugerido, prepararImagem } from '@/lib/bancos'
 import { brl } from '@/lib/format'
 import { saldoConta } from "@/lib/calc"
 import { IconeEmCaixa, SeletorIcone, iconeSugerido } from "@/lib/icones"
@@ -17,6 +19,7 @@ import { ImportarPlanilha } from '@/components/ImportarPlanilha'
 import { ImportarOFX } from '@/components/ImportarOFX'
 import { ConfigSync } from '@/components/ConfigSync'
 import { Lembrete } from '@/components/Lembrete'
+import { MarcaConta } from '@/components/MarcaConta'
 import { Button, Campo, Cartao, Escolha, Modal, cn } from '@/components/ui'
 
 const TIPOS: { valor: TipoConta; label: string }[] = [
@@ -72,7 +75,7 @@ export function Ajustes() {
                   className="flex w-full items-center justify-between gap-3 py-2.5 text-left"
                 >
                   <span className="flex min-w-0 items-center gap-2.5">
-                    <IconeEmCaixa nome={c.icone} cor={c.cor} size={36} icone={16} />
+                    <MarcaConta conta={c} size={36} />
                     <span className="min-w-0">
                       <span className="block truncate text-sm font-medium text-ink">{c.nome}</span>
                       <span className="block text-xs text-faint">
@@ -277,6 +280,10 @@ function ModalConta({
   aoExcluir: () => void
 }) {
   const [nome, setNome] = useState(conta?.nome ?? '')
+  const [banco, setBanco] = useState<string | null>(conta?.banco ?? null)
+  const [imagem, setImagem] = useState<string | null>(conta?.imagem ?? null)
+  const [erroImg, setErroImg] = useState('')
+  const imgRef = useRef<HTMLInputElement>(null)
   const [tipo, setTipo] = useState<TipoConta>(conta?.tipo ?? 'corrente')
   const [cor, setCor] = useState(conta?.cor ?? PALETA[0])
   const [icone, setIcone] = useState(
@@ -300,7 +307,12 @@ function ModalConta({
           label="Nome"
           placeholder="Nubank, Itaú, Carteira…"
           value={nome}
-          onChange={(e) => setNome(e.target.value)}
+          onChange={(e) => {
+            const v = e.target.value
+            setNome(v)
+            // so sugere enquanto voce nao escolheu nada: nao atropela decisao
+            if (!conta?.banco && !imagem) setBanco(bancoSugerido(v)?.id ?? null)
+          }}
           hint="Use um nome curto — dá pra chamar por ele no lançamento rápido."
           autoFocus
         />
@@ -347,6 +359,88 @@ function ModalConta({
         )}
 
         <div>
+          <span className="mb-1.5 block text-xs font-semibold text-muted">Banco</span>
+          <div className="flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              onClick={() => setBanco(null)}
+              className={cn(
+                'rounded-lg px-2.5 py-1.5 text-xs font-medium transition',
+                !banco ? 'bg-brand text-white' : 'bg-card text-muted hover:text-ink',
+              )}
+            >
+              Nenhum
+            </button>
+            {BANCOS.map((b) => (
+              <button
+                key={b.id}
+                type="button"
+                onClick={() => setBanco(b.id)}
+                title={b.nome}
+                className={cn(
+                  'rounded-lg px-2.5 py-1.5 text-xs font-bold transition',
+                  banco === b.id ? 'ring-2 ring-brand ring-offset-2 ring-offset-[rgb(var(--card))]' : '',
+                )}
+                style={{ background: b.cor, color: b.corTexto }}
+              >
+                {b.sigla}
+              </button>
+            ))}
+          </div>
+          <p className="mt-1.5 text-xs text-faint">
+            Cor e inicial da marca, desenhadas pelo app — logo de banco é marca registrada e não
+            vai junto no projeto.
+          </p>
+        </div>
+
+        <div>
+          <span className="mb-1.5 block text-xs font-semibold text-muted">Imagem própria</span>
+          <div className="flex items-center gap-3">
+            {imagem && (
+              <img
+                src={imagem}
+                alt=""
+                className="h-11 w-11 shrink-0 rounded-xl object-cover"
+              />
+            )}
+            <Button
+              variante="secundario"
+              onClick={() => imgRef.current?.click()}
+              className="px-3 py-1.5"
+            >
+              <ImagePlus size={15} /> {imagem ? 'Trocar' : 'Escolher imagem'}
+            </Button>
+            {imagem && (
+              <Button variante="fantasma" onClick={() => setImagem(null)} className="px-3 py-1.5">
+                Remover
+              </Button>
+            )}
+          </div>
+          <input
+            ref={imgRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={async (e) => {
+              const f = e.target.files?.[0]
+              e.target.value = ''
+              if (!f) return
+              setErroImg('')
+              try {
+                setImagem(await prepararImagem(f))
+              } catch (err) {
+                setErroImg(err instanceof Error ? err.message : 'Não consegui usar essa imagem.')
+              }
+            }}
+          />
+          {erroImg && <p className="mt-1 text-xs font-medium text-negativo">{erroImg}</p>}
+          <p className="mt-1.5 text-xs text-faint">
+            Fica quadrada em 96px e pesa poucos KB — o espaço do navegador é limitado e ela sobe
+            junto na sincronização.
+          </p>
+        </div>
+
+        <div>
           <span className="mb-1.5 block text-xs font-semibold text-muted">Cor</span>
           <div className="flex flex-wrap gap-2">
             {PALETA.map((c) => (
@@ -376,6 +470,8 @@ function ModalConta({
                 nome: nome.trim(),
                 tipo,
                 cor,
+                banco,
+                imagem,
                 icone,
                 saldo_inicial: tipo === 'cartao' ? 0 : num(saldo),
                 dia_fechamento: tipo === 'cartao' ? Number(fech) || 25 : undefined,

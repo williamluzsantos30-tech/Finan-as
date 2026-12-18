@@ -13,6 +13,10 @@ export interface Conta {
   limite?: number
   arquivada?: boolean
   icone?: string
+  /** id de uma marca de banco (src/lib/bancos.ts): da cor e inicial ao selo */
+  banco?: string | null
+  /** imagem propria, ja reduzida a 96px e em data URI */
+  imagem?: string | null
   ordem: number
 }
 
