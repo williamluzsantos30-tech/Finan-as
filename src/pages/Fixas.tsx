@@ -81,6 +81,7 @@ export function Fixas() {
                     <IconeEmCaixa
                       nome={dados.categorias.find((c) => c.id === f.categoria_id)?.icone}
                       imagem={dados.categorias.find((c) => c.id === f.categoria_id)?.imagem}
+                      marca={dados.categorias.find((c) => c.id === f.categoria_id)?.marca}
                       cor={dados.categorias.find((c) => c.id === f.categoria_id)?.cor ?? '#8c8a85'}
                       size={38}
                       icone={17}

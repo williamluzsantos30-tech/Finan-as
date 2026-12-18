@@ -206,6 +206,7 @@ export function Cartoes() {
                     <IconeEmCaixa
                       nome={cat?.icone}
                       imagem={cat?.imagem}
+                      marca={cat?.marca}
                       cor={cat?.cor ?? '#8c8a85'}
                       size={34}
                       icone={16}

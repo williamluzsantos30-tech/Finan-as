@@ -13,6 +13,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { norm } from './format'
+import { acharMarca } from './marcas'
 import { cn } from '@/components/ui'
 
 /**
@@ -212,16 +213,21 @@ export function IconeEmCaixa({
   size = 36,
   icone = 16,
   imagem,
+  marca,
   className,
 }: {
   nome?: string | null
   cor: string
   size?: number
   icone?: number
-  /** imagem propria: quando existe, substitui o icone */
+  /** imagem propria: quando existe, substitui tudo */
   imagem?: string | null
+  /** marca do dia a dia: cor + sigla, abaixo da imagem e acima do icone */
+  marca?: string | null
   className?: string
 }) {
+  const m = acharMarca(marca)
+
   if (imagem) {
     return (
       <span
@@ -232,6 +238,22 @@ export function IconeEmCaixa({
       </span>
     )
   }
+  if (m) {
+    // sigla longa encolhe para caber no mesmo quadrado da curta
+    const fonte = Math.max(8, Math.round((size * 0.86) / Math.max(m.sigla.length, 2)))
+    return (
+      <span
+        className={cn('grid shrink-0 place-items-center rounded-xl', className)}
+        style={{ width: size, height: size, background: m.cor, color: m.corTexto }}
+        title={m.nome}
+      >
+        <span className="font-bold leading-none" style={{ fontSize: fonte }}>
+          {m.sigla}
+        </span>
+      </span>
+    )
+  }
+
   return (
     <span
       className={cn('grid shrink-0 place-items-center rounded-xl', className)}

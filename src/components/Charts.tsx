@@ -52,7 +52,7 @@ export function BarrasCategoria({
           const estouro = f.orcamento > 0 && f.total > f.orcamento
           return (
             <li key={f.categoria?.id ?? 'sem'} className="flex items-center gap-3">
-              <IconeEmCaixa nome={f.categoria?.icone} imagem={f.categoria?.imagem} cor={cor} size={38} icone={17} />
+              <IconeEmCaixa nome={f.categoria?.icone} imagem={f.categoria?.imagem} marca={f.categoria?.marca} cor={cor} size={38} icone={17} />
 
               <div className="min-w-0 flex-1">
                 <div className="mb-1.5 flex items-baseline justify-between gap-3">

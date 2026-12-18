@@ -14,6 +14,7 @@ import { BANCOS, bancoSugerido, prepararImagem } from '@/lib/bancos'
 import { brl } from '@/lib/format'
 import { saldoConta } from "@/lib/calc"
 import { IconeEmCaixa, SeletorIcone, iconeSugerido } from "@/lib/icones"
+import { GRUPOS_MARCAS, MARCAS } from "@/lib/marcas"
 import { iconeDaConta } from '@/lib/seed'
 import { ImportarPlanilha } from '@/components/ImportarPlanilha'
 import { ImportarOFX } from '@/components/ImportarOFX'
@@ -117,7 +118,14 @@ export function Ajustes() {
                 className="flex w-full items-center justify-between gap-3 py-2.5 text-left"
               >
                 <span className="flex min-w-0 items-center gap-2.5">
-                  <IconeEmCaixa nome={c.icone} imagem={c.imagem} cor={c.cor} size={36} icone={16} />
+                  <IconeEmCaixa
+                    nome={c.icone}
+                    imagem={c.imagem}
+                    marca={c.marca}
+                    cor={c.cor}
+                    size={36}
+                    icone={16}
+                  />
                   <span className="truncate text-sm font-medium text-ink">{c.nome}</span>
                   <span className="shrink-0 text-xs text-faint">
                     {c.tipo === 'receita' ? 'entrada' : 'saída'}
@@ -509,6 +517,7 @@ function ModalCategoria({
 }) {
   const [nome, setNome] = useState(categoria?.nome ?? '')
   const [imagem, setImagem] = useState<string | null>(categoria?.imagem ?? null)
+  const [marca, setMarca] = useState<string | null>(categoria?.marca ?? null)
   const [erroImg, setErroImg] = useState('')
   const imgRef = useRef<HTMLInputElement>(null)
   const [tipo, setTipo] = useState(categoria?.tipo ?? 'despesa')
@@ -567,9 +576,14 @@ function ModalCategoria({
         <div>
           <span className="mb-1.5 block text-xs font-semibold text-muted">Imagem própria</span>
           <div className="flex items-center gap-3">
-            {imagem && (
-              <img src={imagem} alt="" className="h-11 w-11 shrink-0 rounded-xl object-cover" />
-            )}
+            <IconeEmCaixa
+              nome={icone}
+              imagem={imagem}
+              marca={marca}
+              cor={cor}
+              size={44}
+              icone={19}
+            />
             <Button
               variante="secundario"
               onClick={() => imgRef.current?.click()}
@@ -602,13 +616,64 @@ function ModalCategoria({
           />
           {erroImg && <p className="mt-1 text-xs font-medium text-negativo">{erroImg}</p>}
           <p className="mt-1.5 text-xs text-faint">
-            Havendo imagem, ela entra no lugar do ícone. A cor continua pintando a barra do gasto
-            nos gráficos.
+            Para o logo de verdade, use uma imagem sua — ela vence a marca e o ícone.
           </p>
         </div>
 
-        {/* com imagem escolhida, o seletor de icone so confundiria */}
-        {!imagem && <SeletorIcone valor={icone} cor={cor} aoMudar={setIcone} />}
+        {!imagem && (
+          <div>
+            <span className="mb-1.5 block text-xs font-semibold text-muted">Marca</span>
+            <div className="flex flex-col gap-2.5">
+              <button
+                type="button"
+                onClick={() => setMarca(null)}
+                className={cn(
+                  'self-start rounded-xl px-3 py-1.5 text-xs font-semibold text-muted transition',
+                  marca ? 'bg-card hover:text-ink' : 'bg-brand text-white',
+                )}
+              >
+                Nenhuma
+              </button>
+              {GRUPOS_MARCAS.map((grupo) => (
+                <div key={grupo}>
+                  <span className="mb-1 block text-[0.68rem] font-semibold uppercase tracking-wide text-faint">
+                    {grupo}
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {MARCAS.filter((m) => m.grupo === grupo).map((m) => (
+                      <button
+                        key={m.id}
+                        type="button"
+                        title={m.nome}
+                        onClick={() => {
+                          setMarca(m.id)
+                          // a barra do grafico passa a usar a cor da marca: selo e
+                          // grafico contando a mesma historia
+                          setCor(m.cor)
+                        }}
+                        className={cn(
+                          'rounded-lg px-2.5 py-1.5 text-xs font-bold transition',
+                          marca === m.id &&
+                            'ring-2 ring-brand ring-offset-2 ring-offset-[rgb(var(--card))]',
+                        )}
+                        style={{ background: m.cor, color: m.corTexto }}
+                      >
+                        {m.sigla}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+            <p className="mt-1.5 text-xs text-faint">
+              Cor e sigla desenhadas pelo app — logo é marca registrada do dono e não vai junto no
+              projeto. Lembre que a categoria é o conceito: nem todo gasto de "Comida fora" é iFood.
+            </p>
+          </div>
+        )}
+
+        {/* com imagem ou marca, o seletor de icone so confundiria */}
+        {!imagem && !marca && <SeletorIcone valor={icone} cor={cor} aoMudar={setIcone} />}
 
         <div className="mt-2 flex flex-col gap-2">
           <Button
@@ -618,6 +683,7 @@ function ModalCategoria({
                 id: categoria?.id,
                 nome: nome.trim(),
                 imagem,
+                marca,
                 tipo,
                 cor,
                 icone,

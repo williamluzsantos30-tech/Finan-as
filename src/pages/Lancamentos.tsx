@@ -188,6 +188,7 @@ function ItemLancamento({
             <IconeEmCaixa
               nome={l.pagamento_fatura ? 'cartao' : cat?.icone}
               imagem={l.pagamento_fatura ? null : cat?.imagem}
+              marca={l.pagamento_fatura ? null : cat?.marca}
               cor={cat?.cor ?? '#8c8a85'}
               size={38}
               icone={17}
