@@ -616,3 +616,304 @@ export function BarraOrcamento({ uso, cor }: { uso: number; cor: string }) {
     </div>
   )
 }
+
+// ------------------------------------------------------------- rosca
+
+/**
+ * Rosca de composicao do gasto. A rosca responde "quanto do meu mes foi
+ * nisso"; para COMPARAR categorias entre si o ranking de barras continua
+ * sendo melhor — por isso as duas vivem juntas na tela, cada uma no seu
+ * trabalho.
+ *
+ * Teto de 6 fatias: acima disso o olho nao separa angulos parecidos. O resto
+ * vira "Outras", que a legenda detalha.
+ */
+export function Rosca({ fatias }: { fatias: FatiaCategoria[] }) {
+  const [ativo, setAtivo] = useState<number | null>(null)
+
+  // O total SAI das proprias fatias. Receber o total do mes por fora quebrava
+  // a rosca: as fatias sao sempre por compra e o resumo do mes pode estar por
+  // pagamento, entao a soma nao fechava e sobrava um buraco no circulo.
+  const total = fatias.reduce((s, f) => s + f.total, 0)
+
+  if (!fatias.length || total <= 0) {
+    return <Vazio icone={<PieChart size={20} />} titulo="Nada gasto neste mês" />
+  }
+
+  const TETO = 6
+  const principais = fatias.slice(0, TETO)
+  const resto = fatias.slice(TETO)
+  const somaResto = resto.reduce((s, f) => s + f.total, 0)
+
+  const segmentos = [
+    ...principais.map((f) => ({
+      nome: f.categoria?.nome ?? 'Sem categoria',
+      cor: f.categoria?.cor ?? '#8c8a85',
+      valor: f.total,
+      qtd: f.qtd,
+    })),
+    ...(somaResto > 0
+      ? [
+          {
+            nome: `Outras (${resto.length})`,
+            cor: '#8c8a85',
+            valor: somaResto,
+            qtd: resto.reduce((s, f) => s + f.qtd, 0),
+          },
+        ]
+      : []),
+  ]
+
+  // geometria: raio e espessura em unidades do viewBox
+  const R = 54
+  const GROSSURA = 16
+  const C = 2 * Math.PI * R
+  // 2px de respiro entre fatias, como manda a anatomia de marcas
+  const GAP = 2
+
+  let offset = 0
+  const arcos = segmentos.map((s) => {
+    const bruto = (s.valor / total) * C
+    const comp = Math.max(bruto - GAP, 0.5)
+    const arco = { ...s, comp, offset }
+    offset += bruto
+    return arco
+  })
+
+  const destaque = ativo !== null ? segmentos[ativo] : null
+
+  return (
+    <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-center sm:gap-6">
+      <div className="relative shrink-0">
+        <svg viewBox="0 0 140 140" className="h-36 w-36" role="img" aria-label="Gasto por categoria">
+          <g transform="rotate(-90 70 70)">
+            {arcos.map((a, i) => (
+              <circle
+                key={a.nome}
+                cx={70}
+                cy={70}
+                r={R}
+                fill="none"
+                stroke={a.cor}
+                strokeWidth={ativo === i ? GROSSURA + 4 : GROSSURA}
+                strokeDasharray={`${a.comp} ${C - a.comp}`}
+                strokeDashoffset={-a.offset}
+                className="cursor-pointer transition-[stroke-width,opacity] duration-200"
+                opacity={ativo === null || ativo === i ? 1 : 0.35}
+                onMouseEnter={() => setAtivo(i)}
+                onMouseLeave={() => setAtivo(null)}
+              />
+            ))}
+          </g>
+        </svg>
+        {/* o centro troca no hover: a mesma area mostra o total ou a fatia */}
+        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-6 text-center">
+          <span className="text-[0.65rem] font-medium leading-tight text-muted">
+            {destaque ? destaque.nome : 'Total gasto'}
+          </span>
+          <span className="mt-0.5 text-sm font-bold tabular leading-tight text-ink">
+            {brl(destaque ? destaque.valor : total)}
+          </span>
+          {destaque && (
+            <span className="text-[0.65rem] tabular text-faint">
+              {((destaque.valor / total) * 100).toFixed(1).replace('.', ',')}%
+            </span>
+          )}
+        </div>
+      </div>
+
+      {/* legenda: nome e valor em texto, para a identidade nunca depender da cor */}
+      <ul className="flex w-full min-w-0 flex-col gap-1.5">
+        {segmentos.map((s, i) => (
+          <li
+            key={s.nome}
+            onMouseEnter={() => setAtivo(i)}
+            onMouseLeave={() => setAtivo(null)}
+            className={cnLocal(
+              'flex items-center gap-2.5 rounded-lg px-2 py-1 transition',
+              ativo === i && 'bg-surface',
+            )}
+          >
+            <span
+              className="h-2.5 w-2.5 shrink-0 rounded-full"
+              style={{ background: s.cor }}
+              aria-hidden
+            />
+            <span className="min-w-0 flex-1 truncate text-xs font-medium text-ink">{s.nome}</span>
+            <span className="shrink-0 text-xs font-semibold tabular text-ink">{brl(s.valor)}</span>
+            <span className="w-11 shrink-0 text-right text-xs tabular text-faint">
+              {((s.valor / total) * 100).toFixed(1).replace('.', ',')}%
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+const cnLocal = (...cs: (string | false | null | undefined)[]) => cs.filter(Boolean).join(' ')
+
+// -------------------------------------------------------- area de meses
+
+/**
+ * Evolucao do que sobra por mes. Area (nao barras) porque a pergunta aqui e
+ * a TENDENCIA, nao a comparacao mes a mes — o ranking de barras ja cobre
+ * comparacao. Uma serie so, entao sem legenda: o rotulo no ponto resolve.
+ */
+export function AreaMeses({ pontos }: { pontos: PontoMes[] }) {
+  const [ativo, setAtivo] = useState<number | null>(null)
+
+  if (pontos.length < 2) {
+    return <Vazio icone={<PieChart size={20} />} titulo="Poucos meses para desenhar a linha" />
+  }
+
+  const valores = pontos.map((p) => p.saldo)
+  const teto = Math.max(0, ...valores)
+  const piso = Math.min(0, ...valores)
+  const vazio = teto === 0 && piso === 0
+  const span = teto - piso || 1
+
+  const W = 680
+  const H = 190
+  const padL = 46
+  const padR = 14
+  const padT = 16
+  const padB = 26
+  const plotW = W - padL - padR
+  const plotH = H - padT - padB
+  const passo = plotW / (pontos.length - 1)
+  const x = (i: number) => padL + i * passo
+  const y = (v: number) => padT + plotH - ((v - piso) / span) * plotH
+
+  const linha = pontos.map((p, i) => `${i === 0 ? 'M' : 'L'} ${x(i)} ${y(p.saldo)}`).join(' ')
+  const area = `${linha} L ${x(pontos.length - 1)} ${y(piso)} L ${x(0)} ${y(piso)} Z`
+
+  // Mostra o mes apontado e, sem nada apontado, o ultimo — nunca nada. Antes
+  // era um balao por cima do grafico: no celular ele tapava justamente a
+  // linha que a pessoa queria ver.
+  const p = pontos[ativo ?? pontos.length - 1]
+
+  return (
+    <div className="relative">
+      <div className="mb-2 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+        <span className="text-xs font-medium text-muted">{mesLabel(p.comp)}</span>
+        <span
+          className={cnLocal(
+            'text-sm font-bold tabular',
+            p.saldo >= 0 ? 'text-positivo' : 'text-negativo',
+          )}
+        >
+          {p.saldo >= 0 ? 'sobrou ' : 'faltou '}
+          {brl(Math.abs(p.saldo))}
+        </span>
+        <span className="text-xs tabular text-faint">
+          {brl(p.receitas)} entrou · {brl(p.despesas)} saiu
+        </span>
+      </div>
+
+      <div className="-mx-1 overflow-x-auto px-1">
+        <svg
+          viewBox={`0 0 ${W} ${H}`}
+          className="w-full min-w-[480px]"
+          style={{ height: 190 }}
+          role="img"
+          aria-label="Quanto sobrou por mês"
+        >
+          <defs>
+            <linearGradient id="areaSobra" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="rgb(var(--brand))" stopOpacity={0.35} />
+              <stop offset="100%" stopColor="rgb(var(--brand))" stopOpacity={0} />
+            </linearGradient>
+          </defs>
+
+          {[0, 0.5, 1].map((f) => {
+            const v = piso + span * f
+            return (
+              <g key={f}>
+                <line
+                  x1={padL}
+                  x2={W - padR}
+                  y1={y(v)}
+                  y2={y(v)}
+                  stroke="rgb(var(--line))"
+                  strokeWidth={1}
+                />
+                {!vazio && (
+                  <text
+                    x={padL - 8}
+                    y={y(v) + 4}
+                    textAnchor="end"
+                    fontSize={10}
+                    fill="rgb(var(--faint))"
+                  >
+                    {compacto(v)}
+                  </text>
+                )}
+              </g>
+            )
+          })}
+
+          {/* a linha do zero so aparece quando algum mes ficou negativo */}
+          {piso < 0 && (
+            <line
+              x1={padL}
+              x2={W - padR}
+              y1={y(0)}
+              y2={y(0)}
+              stroke="rgb(var(--faint))"
+              strokeWidth={1}
+              strokeDasharray="4 4"
+            />
+          )}
+
+          <path d={area} fill="url(#areaSobra)" />
+          <path
+            d={linha}
+            fill="none"
+            stroke="rgb(var(--brand))"
+            strokeWidth={2}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+
+          {pontos.map((pt, i) => (
+            <g key={pt.comp}>
+              <circle
+                cx={x(i)}
+                cy={y(pt.saldo)}
+                r={(ativo ?? pontos.length - 1) === i ? 6 : 4}
+                fill="rgb(var(--brand))"
+                stroke="rgb(var(--card))"
+                strokeWidth={2}
+                className="transition-[r] duration-150"
+              />
+              <text
+                x={x(i)}
+                y={H - 8}
+                textAnchor="middle"
+                fontSize={10}
+                fill={
+                  (ativo ?? pontos.length - 1) === i ? 'rgb(var(--ink))' : 'rgb(var(--faint))'
+                }
+              >
+                {mesLabel(pt.comp, true)}
+              </text>
+              {/* alvo de toque bem maior que o ponto */}
+              <rect
+                x={x(i) - passo / 2}
+                y={0}
+                width={passo}
+                height={H}
+                fill="transparent"
+                className="cursor-pointer"
+                onMouseEnter={() => setAtivo(i)}
+                onMouseLeave={() => setAtivo(null)}
+              />
+            </g>
+          ))}
+        </svg>
+      </div>
+
+    </div>
+  )
+}

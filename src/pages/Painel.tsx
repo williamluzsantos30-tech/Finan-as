@@ -1,6 +1,15 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { AlertTriangle, CalendarClock, TrendingUp, Wallet } from 'lucide-react'
+import {
+  AlertTriangle,
+  ArrowDownRight,
+  ArrowUpRight,
+  CalendarClock,
+  PiggyBank,
+  TrendingDown,
+  TrendingUp,
+  Wallet,
+} from 'lucide-react'
 import { useStore } from '@/lib/store'
 import {
   fixasPendentes,
@@ -17,9 +26,10 @@ import {
   serieMeses,
   totalFatura,
 } from '@/lib/calc'
-import { brl, competenciaDe, diaMesLabel, hojeISO, mesLabel } from '@/lib/format'
-import { competenciaFatura, statusFatura, vencimentoFatura } from '@/lib/fatura'
-import { BarraOrcamento, BarrasCategoria, BarrasMeses } from '@/components/Charts'
+import { brl, competenciaDe, hojeISO, mesLabel, somaMes } from '@/lib/format'
+import { competenciaFatura } from '@/lib/fatura'
+import { AreaMeses, BarraOrcamento, BarrasCategoria, Rosca } from '@/components/Charts'
+import { CartaoCredito } from '@/components/CartaoCredito'
 import { LancamentoRapido } from '@/components/LancamentoRapido'
 import { SeletorMes } from '@/components/SeletorMes'
 import { ExplicaVisao, SeletorVisao } from '@/components/SeletorVisao'
@@ -27,16 +37,23 @@ import { useVisao } from '@/hooks/useVisao'
 import { AteQuando, AvisoDefasado } from '@/components/Frescor'
 import { IconeEmCaixa } from '@/lib/icones'
 import { MarcaConta } from '@/components/MarcaConta'
-import { Button, Cartao, cn } from '@/components/ui'
+import { Alternador, Button, Cartao, cn } from '@/components/ui'
 
 export function Painel() {
   const { dados, lancarTodasFixas } = useStore()
   const [comp, setComp] = useState(() => competenciaDe(hojeISO()))
+  const [meses, setMeses] = useState<'6' | '12'>('6')
+  const [formaGasto, setFormaGasto] = useState<'rosca' | 'barras'>('rosca')
   const { visao, alternar } = useVisao()
 
   const resumo = useMemo(() => resumoMes(dados, comp, visao), [dados, comp, visao])
   const fatias = useMemo(() => gastoPorCategoria(dados, comp), [dados, comp])
-  const serie = useMemo(() => serieMeses(dados, comp, 6, visao), [dados, comp, visao])
+  const serie = useMemo(
+    () => serieMeses(dados, comp, Number(meses), visao),
+    [dados, comp, visao, meses],
+  )
+  // mes anterior so para a variacao dos cartoes do topo
+  const antes = useMemo(() => resumoMes(dados, somaMes(comp, -1), visao), [dados, comp, visao])
   const pendentes = useMemo(() => fixasPendentes(dados, comp), [dados, comp])
   const proj = useMemo(() => projecaoMes(dados, comp, visao), [dados, comp, visao])
   const orcs = useMemo(() => orcamentos(dados, comp), [dados, comp])
@@ -98,21 +115,28 @@ export function Painel() {
 
       <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-3">
         <Tile
-          rotulo={visao === 'pagamento' ? 'Entra no mês' : 'Entrou no mês'}
+          rotulo={visao === 'pagamento' ? 'Entra' : 'Entrou'}
           valor={brl(resumo.receitas)}
           tom="bom"
           icone={<TrendingUp size={15} />}
+          variacao={variacao(resumo.receitas, antes.receitas)}
+          maiorEhBom
         />
         <Tile
-          rotulo={visao === 'pagamento' ? 'Sai no mês' : 'Saiu no mês'}
+          rotulo={visao === 'pagamento' ? 'Sai' : 'Saiu'}
           valor={brl(resumo.despesas)}
           tom="ruim"
+          icone={<TrendingDown size={15} />}
           detalhe={resumo.aVencer > 0 ? `+ ${brl(resumo.aVencer)} a vencer` : undefined}
+          variacao={variacao(resumo.despesas, antes.despesas)}
         />
         <Tile
-          rotulo={resumo.aVencer > 0 ? 'Sobra prevista' : 'Sobrou'}
+          rotulo={resumo.aVencer > 0 ? 'Sobra prevista' : 'Sobra'}
           valor={brl(sobra)}
           tom={sobra >= 0 ? 'bom' : 'ruim'}
+          icone={<PiggyBank size={15} />}
+          variacao={variacao(sobra, antes.receitas - antes.despesasPrevistas)}
+          maiorEhBom
         />
       </div>
 
@@ -185,33 +209,22 @@ export function Painel() {
             </Link>
           }
         >
-          <ul className="flex flex-col gap-2">
+          {/* rolagem lateral: com 3 ou 4 cartoes empilhar comeria a tela toda */}
+          <div className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
             {cartoes.map((c) => {
               const compFatura = competenciaFatura(hojeISO(), c)
-              const total = totalFatura(dados.lancamentos, c.id, compFatura)
-              const st = statusFatura(compFatura, c, dados.lancamentos, hojeISO())
               return (
-                <li
+                <CartaoCredito
                   key={c.id}
-                  className="flex items-center justify-between gap-3 rounded-xl bg-surface px-3 py-2.5"
-                >
-                  <span className="flex min-w-0 items-center gap-2.5">
-                    <MarcaConta conta={c} size={34} />
-                    <span className="min-w-0">
-                      <span className="block truncate text-sm font-medium text-ink">{c.nome}</span>
-                      <span className="block text-xs text-faint">
-                        {st === 'paga' ? 'paga' : st === 'fechada' ? 'fechada' : 'aberta'} · vence{' '}
-                        {diaMesLabel(vencimentoFatura(compFatura, c))}
-                      </span>
-                    </span>
-                  </span>
-                  <span className="shrink-0 text-sm font-semibold text-ink tabular">
-                    {brl(total)}
-                  </span>
-                </li>
+                  conta={c}
+                  competencia={compFatura}
+                  total={totalFatura(dados.lancamentos, c.id, compFatura)}
+                  lancamentos={dados.lancamentos}
+                  className="w-[230px] shrink-0"
+                />
               )
             })}
-          </ul>
+          </div>
         </Cartao>
       )}
 
@@ -229,8 +242,23 @@ export function Painel() {
             )}
           </span>
         }
+        acao={
+          <Alternador
+            valor={formaGasto}
+            aoMudar={setFormaGasto}
+            opcoes={[
+              { valor: 'rosca', label: 'Fatia' },
+              { valor: 'barras', label: 'Ranking' },
+            ]}
+          />
+        }
       >
-        <BarrasCategoria fatias={fatias} total={resumo.despesas} />
+        {/* a rosca responde "quanto do mes"; as barras comparam categorias */}
+        {formaGasto === 'rosca' ? (
+          <Rosca fatias={fatias} />
+        ) : (
+          <BarrasCategoria fatias={fatias} total={resumo.despesas} />
+        )}
       </Cartao>
 
       {/* -------------------------------------- saidas por forma de pagto */}
@@ -326,8 +354,20 @@ export function Painel() {
       )}
 
       {/* ------------------------------------------------ ultimos 6 meses */}
-      <Cartao titulo="Últimos 6 meses">
-        <BarrasMeses pontos={serie} />
+      <Cartao
+        titulo="Quanto sobrou"
+        acao={
+          <Alternador
+            valor={meses}
+            aoMudar={setMeses}
+            opcoes={[
+              { valor: '6', label: '6 meses' },
+              { valor: '12', label: '1 ano' },
+            ]}
+          />
+        }
+      >
+        <AreaMeses pontos={serie} />
       </Cartao>
 
       {/* ---------------------------------------------------- por conta */}
@@ -377,22 +417,31 @@ function Tile({
   detalhe,
   tom = 'neutro',
   icone,
+  variacao: varia,
+  maiorEhBom,
 }: {
   rotulo: string
   valor: string
   detalhe?: string
   tom?: 'neutro' | 'bom' | 'ruim'
   icone?: React.ReactNode
+  variacao?: number | null
+  /** em receita e sobra, subir e bom; em gasto e o contrario */
+  maiorEhBom?: boolean
 }) {
+  // a seta diz a direcao e a cor diz se aquilo e bom — as duas coisas juntas,
+  // nunca so a cor
+  const subiu = varia !== null && varia !== undefined && varia > 0
+  const bom = subiu === !!maiorEhBom
   return (
     <div className="rounded-2xl bg-card p-3.5">
       <p className="flex items-center gap-1.5 text-xs font-medium text-muted">
         {icone}
-        {rotulo}
+        <span className="min-w-0 truncate">{rotulo}</span>
       </p>
       <p
         className={cn(
-          'mt-1.5 text-base font-bold tabular tracking-tight min-[330px]:text-lg sm:text-xl',
+          'mt-1.5 whitespace-nowrap text-base font-bold tabular tracking-tight min-[330px]:text-lg sm:text-xl',
           tom === 'bom' && 'text-positivo',
           tom === 'ruim' && 'text-negativo',
           tom === 'neutro' && 'text-ink',
@@ -400,9 +449,32 @@ function Tile({
       >
         {valor}
       </p>
+      {varia !== null && varia !== undefined && Math.abs(varia) >= 0.005 && (
+        <span
+          title="contra o mês anterior"
+          className={cn(
+            'mt-1 inline-flex items-center gap-0.5 rounded-lg px-1.5 py-0.5 text-[0.68rem] font-semibold tabular',
+            bom ? 'bg-positivo/15 text-positivo' : 'bg-negativo/15 text-negativo',
+          )}
+        >
+          {subiu ? <ArrowUpRight size={11} /> : <ArrowDownRight size={11} />}
+          {Math.abs(varia * 100).toFixed(0)}%
+          <span className="hidden font-normal opacity-70 sm:inline">vs. mês passado</span>
+        </span>
+      )}
       {detalhe && <p className="mt-0.5 text-xs text-faint">{detalhe}</p>}
     </div>
   )
+}
+
+/**
+ * Variacao contra o mes anterior. Devolve null quando o mes passado foi zero:
+ * dividir por zero daria "+Infinity%", e um numero desses na tela e pior que
+ * nenhum numero.
+ */
+function variacao(agora: number, antes: number): number | null {
+  if (!antes) return null
+  return (agora - antes) / Math.abs(antes)
 }
 
 function Mini({
