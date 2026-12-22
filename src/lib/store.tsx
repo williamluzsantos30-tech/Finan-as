@@ -27,6 +27,7 @@ import { dadosIniciais, iconeDaConta, proximaCor } from './seed'
 import { iconeSugerido } from './icones'
 import { bancoSugerido } from './bancos'
 import { getSupabase, supabaseAtivo } from './supabase'
+import { lerEntradas, marcarConsumidas } from './inbox'
 
 const CHAVE = 'financas.dados.v1'
 const CHAVE_TS = 'financas.atualizado.v1'
@@ -38,6 +39,9 @@ interface Store {
   carregando: boolean
   sync: EstadoSync
   syncMsg: string
+  /** textos do WhatsApp que chegaram sem valor e nao viraram lancamento */
+  entradasIgnoradas: string[]
+  limparEntradasIgnoradas: () => void
 
   // lancamentos
   novoLancamento: (input: NovoLancamento) => Lancamento[]
@@ -166,6 +170,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [carregando, setCarregando] = useState(true)
   const [sync, setSync] = useState<EstadoSync>(supabaseAtivo ? 'sincronizando' : 'local')
   const [syncMsg, setSyncMsg] = useState('')
+  // mensagens do WhatsApp que chegaram sem valor: o app conta o que ignorou em
+  // vez de descartar calado
+  const [entradasIgnoradas, setEntradasIgnoradas] = useState<string[]>([])
   const timerRef = useRef<number | null>(null)
   const primeiraRenderizacao = useRef(true)
 
@@ -245,9 +252,41 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       // alteracao ficaria parada ate a proxima vez que voce mexesse em algo
       await empurrar(local)
     }
+
+    await drenarEntradas()
+
     setSync('sincronizado')
     setCarregando(false)
   }, [])
+
+  /**
+   * Traz o que chegou por WhatsApp. Roda depois da sincronizacao, sobre a
+   * versao ja resolvida dos dados — se rodasse antes, um "puxar" que adota o
+   * remoto jogaria os lancamentos novos fora.
+   */
+  const drenarEntradas = async () => {
+    const atual = lerLocal() ?? dadosIniciais()
+    let r
+    try {
+      r = await lerEntradas(atual)
+    } catch (e) {
+      // caixa de entrada e extra: se a tabela nem existe (quem nao ligou o
+      // WhatsApp), o app nao pode deixar de abrir por causa disso
+      console.warn('caixa de entrada indisponivel:', e)
+      return
+    }
+    if (!r.novos.length && !r.consumidos.length) return
+
+    if (r.novos.length) {
+      const novo = { ...atual, lancamentos: [...atual.lancamentos, ...r.novos] }
+      setDados(novo)
+      localStorage.setItem(CHAVE, JSON.stringify(novo))
+      await empurrar(novo)
+    }
+    // so agora: marcar antes e perder a mensagem se a gravacao falhasse
+    await marcarConsumidas(r.consumidos)
+    if (r.ignorados.length) setEntradasIgnoradas(r.ignorados)
+  }
 
   useEffect(() => {
     if (!supabaseAtivo) {
@@ -838,6 +877,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       carregando,
       sync,
       syncMsg,
+      entradasIgnoradas,
+      limparEntradasIgnoradas: () => setEntradasIgnoradas([]),
       novoLancamento,
       editarLancamento,
       excluirLancamento,
@@ -871,7 +912,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       sincronizarAgora,
     }),
     [
-      dados, carregando, sync, syncMsg,
+      dados, carregando, sync, syncMsg, entradasIgnoradas,
       novoLancamento, editarLancamento, excluirLancamento, alternarPago, aprenderRegra, revisarLancamento, revisarVarios,
       marcarTransferencia, desfazerTransferencia,
       salvarFixa, excluirFixa, lancarFixa, lancarTodasFixas,

@@ -15,7 +15,14 @@ import { Button, Cartao, Vazio, cn } from '@/components/ui'
  * o que o banco ja mandou. Um toque por item, e o resto o app aprende.
  */
 export function Revisar() {
-  const { dados, revisarLancamento, revisarVarios, marcarTransferencia } = useStore()
+  const {
+    dados,
+    revisarLancamento,
+    revisarVarios,
+    marcarTransferencia,
+    entradasIgnoradas,
+    limparEntradasIgnoradas,
+  } = useStore()
   const [recemFeitos, setRecemFeitos] = useState<string[]>([])
 
   const pendentes = useMemo(
@@ -54,6 +61,32 @@ export function Revisar() {
   if (!pendentes.length) {
     return (
       <div className="flex flex-col gap-4">
+        {entradasIgnoradas.length > 0 && (
+          <div className="cartao border border-brand/30 bg-brand/5 p-4">
+            <p className="text-sm font-semibold text-ink">
+              {entradasIgnoradas.length === 1
+                ? 'Uma mensagem não virou lançamento'
+                : `${entradasIgnoradas.length} mensagens não viraram lançamento`}
+            </p>
+            <p className="mt-1 text-xs text-muted">
+              Faltou o valor. Mande de novo com o número, tipo “mercado 240”.
+            </p>
+            <ul className="mt-2 flex flex-wrap gap-1.5">
+              {entradasIgnoradas.map((t, i) => (
+                <li key={i} className="rounded-lg bg-surface px-2 py-1 text-xs text-muted">
+                  “{t}”
+                </li>
+              ))}
+            </ul>
+            <Button
+              variante="fantasma"
+              onClick={limparEntradasIgnoradas}
+              className="mt-2 px-2 py-1 text-xs"
+            >
+              Ok, entendi
+            </Button>
+          </div>
+        )}
         <Cartao>
           <Vazio
             icone={<CheckCheck size={28} className="text-positivo" />}
@@ -109,6 +142,36 @@ export function Revisar() {
   return (
     <div className="flex flex-col gap-4">
       <AvisoDefasado f={fresco} />
+
+      {entradasIgnoradas.length > 0 && (
+        <div className="cartao border border-brand/30 bg-brand/5 p-4">
+          <p className="text-sm font-semibold text-ink">
+            {entradasIgnoradas.length === 1
+              ? 'Uma mensagem não virou lançamento'
+              : `${entradasIgnoradas.length} mensagens não viraram lançamento`}
+          </p>
+          <p className="mt-1 text-xs text-muted">
+            Faltou o valor. Mande de novo com o número, tipo “mercado 240”.
+          </p>
+          <ul className="mt-2 flex flex-wrap gap-1.5">
+            {entradasIgnoradas.map((t, i) => (
+              <li
+                key={i}
+                className="rounded-lg bg-surface px-2 py-1 text-xs text-muted"
+              >
+                “{t}”
+              </li>
+            ))}
+          </ul>
+          <Button
+            variante="fantasma"
+            onClick={limparEntradasIgnoradas}
+            className="mt-2 px-2 py-1 text-xs"
+          >
+            Ok, entendi
+          </Button>
+        </div>
+      )}
 
       {/* bloco de abertura: o unico lugar da tela com fundo proprio */}
       <section className="fundo-marca rounded-2xl p-5 sm:p-6">
